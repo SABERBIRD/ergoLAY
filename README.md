@@ -14,7 +14,7 @@
 <p align="center"><strong>1g4</strong> · Моя основна розкладка</p>
 
 <p align="center">
-  <a href="layouts/no-ai/1g4">
+  <a href="https://saberbird.github.io/ergoLAY/">
     <img src="layouts/no-ai/1g4/ergoLAY1g4.svg" alt="Розкладка ergoLAY 1g4" width="752">
   </a>
 </p>
@@ -56,6 +56,10 @@
 **[Усі версії та прев’ю →](versions.md)**
 
 ## Порівняння
+
+**[Порівняти розкладки на інтерактивній клавіатурі →](https://saberbird.github.io/ergoLAY/)**
+
+Вибери дві версії та один із трьох корпусів або встав власний текст. Розрахунки виконуються у твоєму браузері.
 
 Я порівнював розкладки в [KLANext](https://klanext.keyboard-design.com/) - аналізаторі, який оцінює зусилля під час набору заданого тексту.
 
