@@ -10,3 +10,9 @@
 4. Запустіть порівняння на тому ж екрані з текстом
 
 **[Тестовий текст](testing/test.text.txt) · [Сучасний текст](testing/test.text.modern.txt) · [ЙЦУКЕН](testing/ytsuken.uk.ansi.txt) · [Мої розкладки](versions.md)**
+
+## Незалежний тест
+
+[Корпус UD Ukrainian-IU](testing/ud-ukrainian-iu/corpus.txt) містить 6 947 речень різних жанрів. Якщо аналізатор обмежує довжину тексту, візьміть для всіх розкладок однаковий уривок.
+
+[Джерела, підготовка й умови використання CC BY-NC-SA 4.0](testing/ud-ukrainian-iu)
