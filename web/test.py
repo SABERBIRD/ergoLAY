@@ -17,7 +17,7 @@ with sync_playwright() as p:
         const x=analyze(data,stats)
         return [name,[x.n,x.effort,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.alt/x.n]]
     }))]))""")
-    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(13)]
+    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(14)]
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a11'
     for selector in ['#a','#b','#one']:
         assert tab.locator(selector+' option').evaluate_all('opts=>opts.map(o=>o.value)')==order[::-1]
@@ -96,6 +96,24 @@ with sync_playwright() as p:
     tab.click('button[value=heat]')
     tab.click('#solo')
     assert not tab.is_visible('#firstBoard') and tab.is_visible('button[value=heat][aria-pressed=true]')
+    tab=browser.new_page(viewport={'width':390,'height':940})
+    tab.on('pageerror',lambda e:errors.append(str(e)))
+    tab.evaluate("location.hash='rolls'")
+    tab.set_content((root/'index.html').read_text())
+    assert tab.input_value('#a')=='2a12' and tab.input_value('#b')=='2a13'
+    assert tab.is_visible('#table') and tab.evaluate('document.body.scrollWidth<=innerWidth')
+    for ids in [[29,30,31,32],[38,37,36,35]]:
+        def movement(pattern):
+            text=''.join(tab.evaluate('id=>layouts["2a13"][id][0]',ids[i]) for i in pattern)
+            return tab.evaluate('t=>analyze(layouts["2a13"],count(t))',text)
+        assert movement([0,1])['inward']==1 and movement([1,0])['outward']==1
+        assert movement([0,1,0])['startIn']==1 and movement([1,0,1])['startOut']==1
+        assert movement([0,1,0,1])['startOut']==0
+        assert movement([0,1,2,3])['runs']['4']['in']==1
+        assert movement([3,2,1,0])['runs']['4']['out']==1
+        assert movement([0,1,2,0])['runs']['4']['in']==1
+        assert movement([0,1,2,3])['effort'] < movement([3,2,1,0])['effort']
+    assert tab.evaluate("count('аб вг')[5]") == {}
     assert not errors,errors
     browser.close()
     print('Browser checks passed',flush=True)

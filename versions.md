@@ -191,3 +191,11 @@
 ![ergoLAY 2a12 — ANSI та Ortho Split](layouts/ai/2a12/ergoLAY2a12.svg)
 
 [Файли розкладки →](layouts/ai/2a12) · [Теплові карти 2а11 та 2а12 →](https://saberbird.github.io/ergoLAY/#heat)
+
+## 2a13
+
+Навантаження поступово зростає від мізинця до вказівного. Алгоритм враховує напрям руху в парах, трійках і четвірках літер. Усі пари зліва, фізична N вільна.
+
+![ergoLAY 2a13 — ANSI та Ortho Split](layouts/ai/2a13/ergoLAY2a13.svg)
+
+[Файли розкладки →](layouts/ai/2a13) · [Порівняти рухи в 2а12 та 2а13 →](https://saberbird.github.io/ergoLAY/#rolls)

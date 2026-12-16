@@ -21,6 +21,8 @@ for name,path in [('ud','ud-ukrainian-iu/corpus.txt'),('modern','test.text.moder
     text=(root/'testing'/path).read_text(encoding='utf8')
     words=re.findall(f'[{abc}]+',text.lower())
     corpora[name]=[Counter(''.join(words))]+[Counter(a+b for w in words for a,b in zip(w,w[d:])) for d in (1,2)]+[Counter(c.lower() for c in text if c in abc.upper())]
+    for size in (3,4):
+        corpora[name].append(Counter(w[i:i+size] for w in words for i in range(len(w)-size+1)))
 data=json.dumps([abc,layouts,corpora],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
 html=(web/'template.html').read_text().replace('/*STYLE*/',(web/'style.css').read_text()).replace('/*DATA*/',data).replace('/*APP*/',(web/'app.js').read_text())
 (root/'index.html').write_text(html,encoding='utf8')

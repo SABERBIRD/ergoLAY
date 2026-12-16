@@ -27,18 +27,20 @@ const modes={
  bi:['Біграми','Лінії показують найчастіші переходи між клавішами в обох напрямках. Вибери клавішу, щоб побачити її зв’язки.']
 }
 function count(text){
- const freq={},pairs={},skips={}
+ const freq={},pairs={},skips={},triples={},quads={}
  for(const [word] of text.toLowerCase().matchAll(new RegExp('['+abc+']+','g'))){
   for(let j=0;j<word.length;j++){
    add(freq,word[j])
    if(j)add(pairs,word[j-1]+word[j])
+   if(j>2)add(quads,word.slice(j-3,j+1))
+   if(j>1)add(triples,word.slice(j-2,j+1))
    if(j>1)add(skips,word[j-2]+word[j])
   }
  }
  const upper={}
  const capitals=abc.toUpperCase()
  for(const c of text)if(capitals.includes(c))add(upper,c.toLowerCase())
- return [freq,pairs,skips,upper]
+ return [freq,pairs,skips,upper,triples,quads]
 }
 function position(id){
  if(id<15)return {id,row:-1,finger:7,left:false,x:id-1-(split?0:.5),reach:2.4+(id===6?.85:0)}
@@ -48,10 +50,14 @@ function position(id){
               +([4,5].includes(col)?.85:0)+1.5*Math.max(0,col-9)
  return {id,row,finger,left:finger<=4,x:col+(split?0:[0,.25,.75][row]),reach}
 }
-function analyze(layout,[freq,pairs,skips,upper]){
+// Positive for an inward roll, negative for outward, zero for no roll.
+function roll(a,b){
+ return a.left!==b.left?0:Math.sign((b.finger-a.finger)*(a.left?1:-1))
+}
+function analyze(layout,[freq,pairs,skips,upper,triples,quads]){
  const n=sum(Object.values(freq)),trans=sum(Object.values(pairs)),chars={},load={}
  const shift={1:0,10:0}
- let left=0,home=0
+ let left=0,home=0,inward=0,outward=0,startIn=0,startOut=0
  for(const [id,key] of Object.entries(layout)){
   for(const [layer,c] of key.slice(0,2).entries()){
    if(!c||!abc.includes(c))continue
@@ -67,10 +73,13 @@ function analyze(layout,[freq,pairs,skips,upper]){
   const a=chars[ab[0]],b=chars[ab[1]],dy=Math.abs(a.row-b.row)
   if(a.left===b.left){
    b.effort+=.45*num
+   const direction=roll(a,b)
+   if(direction>0)inward+=num
+   if(direction<0){outward+=num;b.effort+=.60*num}
    if(dy>=2){b.jump+=num;b.effort+=2*num}
    if(a.finger===b.finger&&a.id!==b.id){
     b.same+=num
-    b.effort+=num*(5+2*Math.hypot(a.x-b.x,dy))
+    b.effort+=num*(9+2*Math.hypot(a.x-b.x,dy))
    }
   }
  }
@@ -78,8 +87,37 @@ function analyze(layout,[freq,pairs,skips,upper]){
   const a=chars[ab[0]],b=chars[ab[1]]
   if(a.finger===b.finger&&a.id!==b.id)b.effort+=num*1.5
  }
- const presses=n+shift[1]+shift[10],work={},targets=[.075,.095,.165,.165,.165,.165,.095,.075]
+ const runs={3:{in:0,out:0,total:0},4:{in:0,out:0,total:0}}
+ for(const group of [triples,quads]){
+  for(const gram in group){
+   const num=group[gram],a=chars[gram[0]],b=chars[gram[1]],c=chars[gram[2]],d=chars[gram[3]]
+   const x=roll(a,b),y=roll(b,c),z=d?roll(c,d):0
+   const run=runs[gram.length]
+   run.total+=num
+   if(d&&a.finger===d.finger&&a.id!==d.id)d.effort+=.45*num
+   if(x&&y&&(!d||z)){
+    const turns=Number(x!==y)+Number(!!d&&y!==z)
+    if(x>0)run.in+=num
+    else run.out+=num
+    if(d)d.effort+=num*(.20*turns+.45*(x<0))
+    else c.effort+=num*(.35*turns+.65*(x<0))
+   }
+   // Each ABAB cancels the later overlapping ABA start, also for longer runs.
+   if(a.id===c.id&&x){
+    if(!d){
+     if(x>0)startIn+=num
+     else startOut+=num
+    }else if(b.id===d.id){
+     if(y>0)startIn-=num
+     else startOut-=num
+    }
+   }
+  }
+ }
+ const deficit=(a,b,t)=>Math.max(0,t*(a+b)-a)**2/Math.max(1,a+b)
+ const presses=n+shift[1]+shift[10],work={},targets=[.07,.105,.155,.17,.17,.155,.105,.07]
  let penalty=20*(left/n-.5)**2
+ penalty+=(1.2*startOut+30*deficit(inward,outward,.55)+240*deficit(startIn,startOut,.62))/n
  for(const [i,f] of [1,2,3,4,7,8,9,10].entries()){
   work[f]=((load[f]||0)+(shift[f]||0))/presses
   penalty+=70*(work[f]-targets[i])**2
@@ -88,11 +126,14 @@ function analyze(layout,[freq,pairs,skips,upper]){
   const gap=((load[ring]||0)-(load[little]||0))/n
   penalty+=100*Math.max(0,.02-gap)**2+250*Math.max(0,.01-gap+shift[little]/n)**2
  }
+ for(const [a,b] of [[2,3],[3,4],[9,8],[8,7]]){
+  penalty+=300*Math.max(0,.015+(load[a]-load[b])/n)**2
+ }
  for(const c of Object.values(chars)){
   c.effort=(c.effort+c.heat*penalty)*1000/n
  }
  const total=k=>sum(letters.map(c=>chars[c][k]))
- return {layout,chars,load,work,shift,n,trans,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
+ return {layout,chars,load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
 }
 function compute(){
  stats=$('corpus').value==='custom'?count($('input').value):corpora[$('corpus').value]
@@ -112,7 +153,8 @@ function compute(){
  $('count').textContent=fmt(last.n)+' літер · '+fmt(last.trans)+' переходів'
  $('ansi').setAttribute('aria-pressed',!split)
  $('split').setAttribute('aria-pressed',split)
- const rows=[['effort','Зусилля'],['same','Один палець'],['jump','Стрибки'],['alt','AltGr'],['home','Середній ряд'],['left','Ліва рука']]
+ const rows=[['effort','Зусилля'],['same','Один палець'],['jump','Стрибки'],['alt','AltGr'],['home','Середній ряд'],['left','Ліва рука'],
+  ['inward','Рухи всередину'],['outward','Рухи назовні'],['startIn','Повернення зі стартом усередину'],['startOut','Повернення зі стартом назовні']]
  const val=(d,k)=>k==='effort'?fmt(d[k],3):fmt(d[k])
  $('stats').innerHTML=rows.slice(0,4).map(([k,title])=>{
    if(solo)return '<div><small>'+title+'</small><div><b>'+val(last,k)+'</b></div></div>'
@@ -120,12 +162,21 @@ function compute(){
    return '<div><small>'+title+'</small><div><b>'+val(last,k)+'</b> '+(Math.abs(delta)>1e-8?'<em class="'+(delta>0?'bad':'')+'">'+change+'</em>':'')+'</div><span>Було '+val(first,k)+'</span></div>'
  }).join('')
  const rate=(d,k)=>{
-  const den=['same','jump'].includes(k)?d.trans:d.n
+  const den=['inward','outward'].includes(k)?d.inward+d.outward:
+    ['startIn','startOut'].includes(k)?d.startIn+d.startOut:
+    ['same','jump'].includes(k)?d.trans:d.n
   return den?fmt(100*d[k]/den,2)+'%':'—'
  }
  const columns=solo?[[b,last]]:[[a,first],[b,last]]
  $('table').innerHTML='<tr><th>Показник</th>'+columns.map(([label])=>'<th>'+label+'</th>').join('')+'</tr>'+rows.map(([k,t])=>
   '<tr><td>'+t+'</td>'+columns.map(([,d])=>'<td>'+(k==='effort'?val(d,k):rate(d,k))+'</td>').join('')+'</tr>').join('')
+ for(const size of [3,4]){
+  const label=size===3?'Трійки':'Четвірки'
+  $('table').insertRow().innerHTML='<td>'+label+' · старт усередину</td>'+columns.map(([,d])=>{
+   const r=d.runs[size]
+   return '<td>'+(r.in+r.out?fmt(100*r.in/(r.in+r.out),2)+'%':'—')+'</td>'
+  }).join('')
+ }
  for(const f of [1,2,3,4,7,8,9,10]){
   $('table').insertRow().innerHTML='<td>'+fingers[f]+' (із Shift)</td>'+columns.map(([,d])=>'<td>'+fmt(100*d.work[f],2)+'%</td>').join('')
  }
@@ -339,5 +390,11 @@ if(location.hash==='#heat'){
  $('a').value='2a11'
  $('b').value='2a12'
  activeMode.compare='heat'
+}
+if(location.hash==='#rolls'){
+ $('a').value='2a12'
+ $('b').value='2a13'
+ activeMode.compare='fingers'
+ $('results').open=true
 }
 changeView(false)

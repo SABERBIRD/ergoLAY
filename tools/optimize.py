@@ -1,4 +1,7 @@
 """Run with Python 3.10+, and NumPy. Positions index physical ANSI keys."""
+from collections import Counter
+from functools import lru_cache
+from itertools import product
 import json
 import random
 import re
@@ -10,7 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'layouts/ai/2a11/ergoLAY2a11'
-OUT = ROOT / 'layouts/ai/2a12/ergoLAY2a12'
+OUT = ROOT / 'layouts/ai/2a13/ergoLAY2a13'
 ROWS = [15, 29, 42]
 IDS = [start + col for start in ROWS for col in range(10)]
 LAYERS = ['primary', 'shift', 'altGr', 'shiftAltGr']
@@ -63,7 +66,50 @@ def geometry(i):
     return row, col + [0, .25, .75][row], finger, effort + 1.5 * max(0, col - 9)
 
 
-def model(words, layout, legacy=False):
+FINGERS = (1,2,3,4,7,8,9,10)
+
+
+def sequence_cost(seq):
+    """Context beyond individual key pairs. Fingers are numbered left to right."""
+    moves = []
+    for a, b in zip(seq, seq[1:]):
+        d = (b-a) if a <= 4 else (a-b)
+        moves.append((d > 0) - (d < 0) if (a <= 4) == (b <= 4) else 0)
+    # A hand switch or repeated finger breaks the uninterrupted roll.
+    # The pair and skip costs still apply on these windows.
+    if 0 in moves:
+        return 0.
+    reversals = sum(a != b for a, b in zip(moves, moves[1:]))
+    if len(seq) == 3:
+        return .35 * reversals + .65 * (moves[0] < 0)
+    return .20 * reversals + .45 * (moves[0] < 0)
+
+
+@lru_cache(None)
+def cost_table(size):
+    return np.array([sequence_cost(seq) for seq in product(FINGERS, repeat=size)])
+
+
+def windows(counter):
+    if not counter:
+        return lambda codes: 0.
+    ids = np.array(list(counter), dtype=np.intp).T.copy()
+    counts = np.array(list(counter.values()), dtype=float)
+    table = cost_table(len(ids))
+
+    def evaluate(codes):
+        # Pack 3 or 4 finger indices into one base-8 lookup per unique n-gram.
+        index = codes[ids[0]]
+        for column in ids[1:]:
+            index *= 8
+            index += codes[column]
+        return (counts * table[index]).sum()
+    return evaluate
+
+
+def model(words, layout, legacy=False, *, previous=False):
+    # previous reproduces 2a12, legacy keeps the pre-Shift evaluation.
+    directional = not (previous or legacy)
     m = mapping(layout)
     positions = sorted({p for p, alt in m.values()})
     index = {c: positions.index(p) for c, (p, alt) in m.items()}
@@ -71,7 +117,10 @@ def model(words, layout, legacy=False):
     freq = np.zeros(n)
     upper = np.zeros(n)
     pairs = np.zeros((n, n))
+    returns = np.zeros_like(pairs)
     skip = np.zeros_like(pairs)
+    far = np.zeros_like(pairs)
+    triples, quads = Counter(), Counter()
     alt = 0
     for word in words:
         seq = [index[c] for c in word.lower()]
@@ -81,6 +130,15 @@ def model(words, layout, legacy=False):
             alt += m[c.lower()][1]
         for a, b in zip(seq, seq[1:]):
             pairs[a, b] += 1
+        if directional:
+            triples.update(zip(seq, seq[1:], seq[2:]))
+            quads.update(zip(seq, seq[1:], seq[2:], seq[3:]))
+            for a, d in zip(seq, seq[3:]):
+                far[a,d] += 1
+        # Only the first ABA in ABAB (or a longer alternating run) starts a roll.
+        for i, (a, b, c) in enumerate(zip(seq, seq[1:], seq[2:])):
+            if a == c and a != b and (not i or seq[i-1] != b):
+                returns[a, b] += 1
         for a, b in zip(seq, seq[2:]):
             skip[a, b] += 1
     total = freq.sum()
@@ -95,11 +153,23 @@ def model(words, layout, legacy=False):
     distance = np.hypot(x[:, None] - x, dy)
     jump = same_hand & (dy >= 2)
     transition = same * (5 + 2 * distance) + .45 * same_hand + 2 * jump
-    loads = (finger == np.array([1,2,3,4,7,8,9,10])[:, None]).astype(float)
+    # Rank increases towards the index finger on either hand.
+    rank = np.minimum(finger, 11 - finger)
+    outward = same_hand & (rank[:, None] > rank)
+    inward = outward.T
+    if directional:
+        transition += .60 * outward + 4 * same
+    loads = (finger == np.array(FINGERS)[:, None]).astype(float)
+    codes = loads.argmax(axis=0)
+    tri_cost, quad_cost = windows(triples), windows(quads)
     limits = np.array([.10,.14,.18,.22,.22,.18,.14,.10])
 
     # Shares of letter keys + opposite-hand Shifts, from left to right.
-    targets = np.array([.075,.095,.165,.165,.165,.165,.095,.075])
+    hand = [.07, .105, .155, .17] if directional else [.075, .095, .165, .165]
+    targets = np.array(hand + hand[::-1])
+
+    def deficit(a, b, target):
+        return max(0, target * (a + b) - a)**2 / max(1, a + b)
 
     def score(order, report=False):
         # order maps original letter bundles to destination positions.
@@ -122,12 +192,27 @@ def model(words, layout, legacy=False):
             penalty += 100 * (gap_l**2 + gap_r**2)
             penalty += 250 * (max(0, .01 + fingers[0] - fingers[1])**2
                               + max(0, .01 + fingers[7] - fingers[6])**2)
+            if directional:
+                # Discourage reversing the gradient, even on a slightly uneven hand.
+                for i, j in ((1, 2), (2, 3), (6, 5), (5, 4)):
+                    penalty += 300 * max(0, .015 + fingers[i] - fingers[j])**2
         value = mass @ effort + penalty + 2 * alt / total
         value += ((pairs * transition[ix]).sum() + 1.5 * (skip * same[ix]).sum()) / total
+        if directional:
+            # ABA has one roll each way. Charge for starting outward (SA+S).
+            out, inside = outward[ix], inward[ix]
+            back_out = (returns * out).sum()
+            back_in = (returns * inside).sum()
+            assigned = codes[order]
+            value += (1.2 * back_out + tri_cost(assigned) + quad_cost(assigned)
+                      + .45 * (far * same[ix]).sum()) / total
+            # Relative targets weighted by the incidence of rolls in the text.
+            value += (30 * deficit((pairs * inside).sum(), (pairs * out).sum(), .55)
+                      + 240 * deficit(back_in, back_out, .62)) / total
         if report:
             return (int(total), value, 100 * mass @ (row == 1), 100 * balance,
-                    100 * (pairs * same[ix]).sum() / pairs.sum(),
-                    100 * (pairs * jump[ix]).sum() / pairs.sum(), 100 * alt / total)
+                    100 * (pairs * same[ix]).sum() / max(1, pairs.sum()),
+                    100 * (pairs * jump[ix]).sum() / max(1, pairs.sum()), 100 * alt / total)
         return value
 
     return positions, score
@@ -139,7 +224,7 @@ def search(words):
     rng = random.Random(184)
     best = np.arange(len(pos))
     minimum = score(best)
-    for restart in range(70):
+    for restart in range(60):
         order = np.arange(len(pos))
         current = score(order)
         for step in range(12000):
@@ -163,7 +248,7 @@ def generate(dest):
     assert set(dest) == set(dest.values()) == set(MOVABLE)
     assert all(d in LEFT for d, s in dest.items() if s in PAIRED)
     layout = deepcopy(BASE)
-    layout['label'] = 'ergoLAY2a12.uk.ansi'
+    layout['label'] = 'ergoLAY2a13.uk.ansi'
     for d, k in keys(layout).items():
         if d in dest:
             k.update({layer: K[dest[d]][layer] for layer in LAYERS})
@@ -177,7 +262,7 @@ def export_klc(dest, layout):
     scans = {start + j: f'{scan+j:02x}' for start, scan in
              zip(ROWS, (0x10, 0x1e, 0x2c)) for j in range(10)}
     source = SRC.with_suffix('.klc').read_text(encoding='utf-16')
-    source = source.replace('2a11', '2a12').replace('VERSION\t2.11', 'VERSION\t2.12')
+    source = source.replace('2a11', '2a13').replace('VERSION\t2.11', 'VERSION\t2.13')
     header, body = source.split('\nLAYOUT', 1)
     body, footer = body.split('\nKEYNAME\n', 1)
     lines = body.splitlines(keepends=True)
@@ -202,7 +287,7 @@ if __name__ == '__main__':
     export_klc(dest, result)
     import subprocess
     import sys
-    subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', '2a12'], check=True)
+    subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', '2a13'], check=True)
     print(''.join(chr(max(32, keys(result)[i]['primary'])) for i in IDS))
     for words in [train, corpus('ud-ukrainian-iu/corpus.txt')]:
         for path in [ROOT/'testing/ytsuken.uk.ansi.txt', SRC.with_suffix('.uk.ansi.txt'),
