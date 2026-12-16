@@ -8,8 +8,8 @@ const add=(obj,k,n=1)=>obj[k]=(obj[k]||0)+n
 const green='#6df3cf',orange='#ffba8b',blue='#8fcfff'
 let split=false,mode='same',selected=null,stats,first,last
 let solo=false,baseMap=false
-const compareModes=['same','effort','jump','alt']
-const singleModes=['bi','heat','fingers',...compareModes]
+const compareModes=['heat','fingers','same','effort','jump','alt']
+const singleModes=['bi',...compareModes]
 const captions={
  same:'Кількість переходів на іншу клавішу тим самим пальцем. Рахуємо за кінцевою літерою.',
  effort:'Внесок літер цієї клавіші в загальні зусилля на 1 000 літер.',
@@ -21,8 +21,8 @@ const modes={
  same:['Один палець','Зміна кількості переходів одним пальцем на іншу клавішу. Рахуємо за кінцевою літерою.'],
  effort:['Зусилля','Зміна внеску літер у загальний бал на 1 000 літер тексту.'],
  jump:['Стрибки','Зміна кількості переходів однією рукою через ряд або далі.'],
- heat:['Частота','Частка всіх натискань літер на цій клавіші.'],
- fingers:['Пальці','Частка літер на кожному пальці. Колір спільний для всіх його клавіш.'],
+ heat:['Теплова карта','Частка всіх літер на клавіші, включно з AltGr. Тепліший колір означає більше натискань.'],
+ fingers:['Пальці','Частка натискань кожного пальця серед літер і Shift. Колір спільний для всіх його клавіш.'],
  alt:['AltGr','Зміна кількості літер, для яких потрібен AltGr.'],
  bi:['Біграми','Лінії показують найчастіші переходи між клавішами в обох напрямках. Вибери клавішу, щоб побачити її зв’язки.']
 }
@@ -35,7 +35,10 @@ function count(text){
    if(j>1)add(skips,word[j-2]+word[j])
   }
  }
- return [freq,pairs,skips]
+ const upper={}
+ const capitals=abc.toUpperCase()
+ for(const c of text)if(capitals.includes(c))add(upper,c.toLowerCase())
+ return [freq,pairs,skips,upper]
 }
 function position(id){
  if(id<15)return {id,row:-1,finger:7,left:false,x:id-1-(split?0:.5),reach:2.4+(id===6?.85:0)}
@@ -45,8 +48,9 @@ function position(id){
               +([4,5].includes(col)?.85:0)+1.5*Math.max(0,col-9)
  return {id,row,finger,left:finger<=4,x:col+(split?0:[0,.25,.75][row]),reach}
 }
-function analyze(layout,[freq,pairs,skips]){
+function analyze(layout,[freq,pairs,skips,upper]){
  const n=sum(Object.values(freq)),trans=sum(Object.values(pairs)),chars={},load={}
+ const shift={1:0,10:0}
  let left=0,home=0
  for(const [id,key] of Object.entries(layout)){
   for(const [layer,c] of key.slice(0,2).entries()){
@@ -54,6 +58,7 @@ function analyze(layout,[freq,pairs,skips]){
    const p=position(+id),hits=freq[c]||0
    chars[c]={...p,heat:hits,same:0,jump:0,alt:hits*layer,effort:hits*(p.reach+2*layer)}
    add(load,p.finger,hits)
+   add(shift,p.left?10:1,upper[c]||0)
    if(p.left)left+=hits
    if(p.row===1)home+=hits
   }
@@ -73,14 +78,21 @@ function analyze(layout,[freq,pairs,skips]){
   const a=chars[ab[0]],b=chars[ab[1]]
   if(a.finger===b.finger&&a.id!==b.id)b.effort+=num*1.5
  }
- const limits={1:.1,2:.14,3:.18,4:.22,7:.22,8:.18,9:.14,10:.1}
+ const presses=n+shift[1]+shift[10],work={},targets=[.075,.095,.165,.165,.165,.165,.095,.075]
+ let penalty=20*(left/n-.5)**2
+ for(const [i,f] of [1,2,3,4,7,8,9,10].entries()){
+  work[f]=((load[f]||0)+(shift[f]||0))/presses
+  penalty+=70*(work[f]-targets[i])**2
+ }
+ for(const [little,ring] of [[1,2],[10,9]]){
+  const gap=((load[ring]||0)-(load[little]||0))/n
+  penalty+=100*Math.max(0,.02-gap)**2+250*Math.max(0,.01-gap+shift[little]/n)**2
+ }
  for(const c of Object.values(chars)){
-  const share=load[c.finger]/n
-  c.effort+=c.heat*(20*(left/n-.5)**2+35*Math.max(0,share-limits[c.finger])**2/(share||1))
-  c.effort*=1000/n
+  c.effort=(c.effort+c.heat*penalty)*1000/n
  }
  const total=k=>sum(letters.map(c=>chars[c][k]))
- return {layout,chars,load,n,trans,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
+ return {layout,chars,load,work,shift,n,trans,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
 }
 function compute(){
  stats=$('corpus').value==='custom'?count($('input').value):corpora[$('corpus').value]
@@ -114,6 +126,9 @@ function compute(){
  const columns=solo?[[b,last]]:[[a,first],[b,last]]
  $('table').innerHTML='<tr><th>Показник</th>'+columns.map(([label])=>'<th>'+label+'</th>').join('')+'</tr>'+rows.map(([k,t])=>
   '<tr><td>'+t+'</td>'+columns.map(([,d])=>'<td>'+(k==='effort'?val(d,k):rate(d,k))+'</td>').join('')+'</tr>').join('')
+ for(const f of [1,2,3,4,7,8,9,10]){
+  $('table').insertRow().innerHTML='<td>'+fingers[f]+' (із Shift)</td>'+columns.map(([,d])=>'<td>'+fmt(100*d.work[f],2)+'%</td>').join('')
+ }
  const sample=$('custom').hidden?'Її друг каже, що на ґанку є новий телефон.':$('input').value.slice(0,3000)
  $('sample').replaceChildren()
  for(const [label,d] of [['Оригінал',null],...columns]){
@@ -134,22 +149,50 @@ function compute(){
  draw()
 }
 const fingers={1:'лівий мізинець',2:'лівий безіменний',3:'лівий середній',4:'лівий вказівний',7:'правий вказівний',8:'правий середній',9:'правий безіменний',10:'правий мізинець'}
+// A shared linear scale keeps the same percentage the same colour on both maps.
+const palette=[[32,51,73],[27,92,119],[18,124,123],[201,129,48],[241,88,62]]
+function heatColor(t){
+ const x=t*(palette.length-1),i=Math.min(Math.floor(x),palette.length-2)
+ return 'rgb('+palette[i].map((v,j)=>Math.round(v+(palette[i+1][j]-v)*(x-i))).join(',')+')'
+}
 function draw(){
+ const percent=['heat','fingers'].includes(mode),dual=percent&&!solo
  const mapped=!solo&&baseMap?first:last
  const label=nameOf($(solo?'one':baseMap?'a':'b').value)
- const board=$('board'),items={},links={},top=[6,7,9].some(i=>mapped.layout[i])
- board.setAttribute('aria-label','Клавіатура '+label)
  $('baseMap').setAttribute('aria-pressed',baseMap)
  $('nextMap').setAttribute('aria-pressed',!baseMap)
- const gap=split?105:0
- const lines=mode==='bi',absolute=solo,percent=['heat','fingers'].includes(mode)
- $('caption').textContent=solo?(captions[mode]||modes[mode][1]):modes[mode][1]+' Знак показує різницю між другою та базовою розкладками.'
+ $('basis').hidden=dual
+ $('firstPanel').hidden=!dual
+ if(!dual)$('firstBoard').replaceChildren()
+ $('secondTitle').hidden=!percent
+ $('caption').textContent=solo?(captions[mode]||modes[mode][1]):modes[mode][1]+(dual?' Обидві схеми мають спільну шкалу.':' Знак показує різницю між другою та базовою розкладками.')
  for(const button of $('modes').children)button.setAttribute('aria-pressed',button.value===mode)
+ const data=dual?[first,last]:[mapped]
+ const peak=d=>mode==='fingers'?100*Math.max(...Object.values(d.work)):
+  100*Math.max(...Object.values(d.layout).map(key=>sum(key.slice(0,2).map(c=>d.chars[c]?.heat||0))))/d.n
+ const max=percent?Math.max(...data.map(peak)):0
+ const top=data.some(d=>[6,7,9].some(i=>d.layout[i]))
+ const gap=split?105:0
+ const xFor=id=>{
+  const row=position(+id).row,col=+id<15?id-1:id-[15,29,42][row]
+  return col*100+(split?(col>=5?gap:0):[0,0,25,75][row+1])
+ }
+ const width=100+Math.max(...data.flatMap(d=>Object.keys(d.layout).map(xFor)))
+ function render(d,name,board,info,title){
+  title.textContent=name+'  ·  Shift лівий '+fmt(d.shift[1])+'  /  правий '+fmt(d.shift[10])
+  drawBoard(d,name,board,info,percent,max,top,width,xFor)
+ }
+ if(dual)render(first,nameOf($('a').value),$('firstBoard'),$('firstInfo'),$('firstTitle'))
+ render(dual?last:mapped,dual?nameOf($('b').value):label,$('board'),$('info'),$('secondTitle'))
+ if(percent)$('legend').innerHTML='0% <span class="scale"></span> '+fmt(max,2)+'%'
+}
+function drawBoard(mapped,label,board,info,percent,sharedMax,top,viewWidth,xFor){
+ const items={},links={},lines=mode==='bi',absolute=solo||percent
+ board.setAttribute('aria-label','Клавіатура '+label)
  for(const [id,[main,alt,shift]] of Object.entries(mapped.layout)){
   const p=position(+id)
   const row=p.row
-  const col=+id<15?id-1:id-[15,29,42][row]
-  const x=col*100+(split?(col>=5?gap:0):[0,0,25,75][row+1])
+  const x=xFor(id)
   const y=(row+Number(top))*100
   const chars=[main,alt].filter(c=>c&&abc.includes(c))
   const key={x,y,main,alt,shift,chars,id:+id,amount:0}
@@ -157,8 +200,8 @@ function draw(){
    const get=(d,k)=>sum(chars.map(c=>d.chars[c][k]))
    key.hits=get(mapped,'heat')
    key.finger=p.finger
-   if(mode==='fingers')key.amount=100*last.load[p.finger]/last.n
-   else if(mode==='heat')key.amount=100*key.hits/last.n
+   if(mode==='fingers')key.amount=100*mapped.work[p.finger]
+   else if(mode==='heat')key.amount=100*key.hits/mapped.n
    else if(!lines){
     key.old=solo?0:get(first,mode);key.now=get(last,mode);key.amount=key.now-key.old
     if(Math.abs(key.amount)<1e-9)key.amount=0
@@ -170,31 +213,31 @@ function draw(){
  if(lines){
   for(const [ab,num] of Object.entries(stats[1])){
    const a=last.chars[ab[0]].id,b=last.chars[ab[1]].id
-   if(a===b||selected&&a!==selected&&b!==selected)continue
+   if(a===b||selected&&a!==selected.id&&b!==selected.id)continue
    add(links,[Math.min(a,b),Math.max(a,b)].join('-'),num)
    items[a].amount+=num;items[b].amount+=num
   }
   edges=Object.entries(links).sort((a,b)=>b[1]-a[1]).slice(0,6)
  }
- const keys=Object.values(items),max=Math.max(1e-9,...keys.map(k=>Math.abs(k.amount)))
+ const keys=Object.values(items),max=sharedMax||Math.max(1e-9,...keys.map(k=>Math.abs(k.amount)))
  const digits=mode==='effort'?2:percent?1:0
  const text=(x,y,t,color,size,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="'+anchor+'">'+t+'</text>'
- const viewWidth=Math.max(...keys.map(k=>k.x))+100
  board.setAttribute('viewBox','-4 -4 '+viewWidth+' '+(top?400:300))
  const result=[]
  for(const k of keys){
   const {x,y,main,alt,shift,id,amount:v}=k
   const active=k.chars.length>0
-  const color=absolute?blue:v<0?green:v>0?orange:'#adbed4'
+  const hot=percent&&v/max>.64
+  const color=percent?(hot?'#101b27':'white'):absolute?blue:v<0?green:v>0?orange:'#adbed4'
   const intensity=Math.sqrt(Math.abs(v)/max)
-  const fill=absolute?'#2177aa':v<0?'#007865':'#ad4922'
+  const fill=percent?heatColor(v/max):absolute?'#2177aa':v<0?'#007865':'#ad4922'
   const value=absolute?fmt(v,digits)+(percent?'%':''):signed(v,digits)
   const title=active?k.chars.join(' / ')+' · '+value:''
-  result.push('<g transform="translate('+x+' '+y+')" '+(active?'class="key '+(selected===id?'selected':'')+'" tabindex="0" role="button" aria-label="'+title+'" data-id="'+id+'"':'')+'>',
+  result.push('<g transform="translate('+x+' '+y+')" '+(active?'class="key '+(selected?.board===board.id&&selected.id===id?'selected':'')+'" tabindex="0" role="button" aria-label="'+title+'" data-id="'+id+'"':'')+'>',
    '<rect width="92" height="92" rx="13" fill="'+(active?'#273a51':'#1c2b40')+'"/>')
   if(active){
-   result.push('<rect width="92" height="92" rx="13" fill="'+fill+'" fill-opacity="'+intensity*.84+'"/>',
-    text(13,45,main,'white',40,'start'),text(80,29,alt,'#c7f6f0',28,'end'),
+   result.push('<rect width="92" height="92" rx="13" fill="'+fill+'" fill-opacity="'+(percent?1:intensity*.84)+'"/>',
+    text(13,45,main,hot?'#101b27':'white',40,'start'),text(80,29,alt,hot?'#182d3a':'#c7f6f0',28,'end'),
     text(46,75,value,color,Math.min(22,136/value.length)))
    if([32,35].includes(id))result.push('<rect x="31" y="84" width="30" height="3" rx="2" fill="#b5c7d9"/>')
   }else result.push(text(40,60,main,'#a4b7ce',39),text(75,32,shift,'#a4b7ce',26))
@@ -207,7 +250,7 @@ function draw(){
   result.push('<path pointer-events="none" d="M'+x+' '+y+' Q '+((x+u)/2)+' '+((y+v)/2-53)+' '+u+' '+v+'" fill="none" stroke="#ffdb83" opacity=".85" stroke-linecap="round" stroke-width="'+width+'"/>')
  }
  board.innerHTML=result.join('')
- const info=$('info')
+ const current=()=>selected?.board===board.id?selected.id:null
  function show(k){
   if(!k){
    info.textContent=lines?(edges.map(([ab,n])=>ab.split('-').map(i=>items[i].chars.join('/')).join(' ↔ ')+' · '+fmt(n)).join('    ')||'Немає переходів між клавішами'):'Наведи курсор або торкнися клавіші, щоб побачити деталі.'
@@ -216,14 +259,15 @@ function draw(){
   const extra=absolute?fmt(k.amount,digits)+(percent?'%':''):fmt(k.old,digits)+' → '+fmt(k.now,digits)+' ('+signed(k.amount,digits)+')'
   info.textContent=k.chars.join(' / ')+'  ·  '+fingers[k.finger]+'  ·  '+fmt(k.hits)+' натискань  ·  '+modes[mode][0]+'  '+extra
  }
- show(lines?null:items[selected])
+ show(lines?null:items[current()])
  for(const g of board.querySelectorAll('.key')){
   const id=+g.dataset.id
   g.onmouseenter=g.onfocus=()=>show(items[id])
-  g.onmouseleave=g.onblur=()=>show(lines?null:items[selected])
-  g.onclick=()=>{selected=selected===id?null:id;draw()}
+  g.onmouseleave=g.onblur=()=>show(lines?null:items[current()])
+  g.onclick=()=>{selected=current()===id?null:{id,board:board.id};draw()}
   g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();g.onclick();board.querySelector('[data-id="'+id+'"]').focus()}}
  }
+ if(percent)return
  const legends=absolute?[[blue,lines?'Сусідства клавіш':percent?'Частка літер':mode==='effort'?'Зусилля на 1 000 літер':mode==='alt'?'Натискання AltGr':'Кількість переходів'],...(lines?[['#ffdb83','До 6 найчастіших пар']]:[])]:[[green,'− Менше'],[orange,'+ Більше']]
  $('legend').innerHTML=legends.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')
 }
@@ -256,8 +300,10 @@ $('swap').onclick=()=>{const a=$('a'),b=$('b');[a.value,b.value]=[b.value,a.valu
 $('corpus').onchange=()=>{$('custom').hidden=$('corpus').value!=='custom';compute();if(!$('custom').hidden)$('input').focus()}
 $('zoom').onclick=()=>{
  const large=$('board').classList.toggle('large')
+ $('firstBoard').classList.toggle('large',large)
  $('zoom').setAttribute('aria-pressed',large)
  $('zoom').textContent=large?'1×':'2×'
+ $('firstBoard').classList.toggle('large',large)
  $('zoom').setAttribute('aria-label',large?'Зменшити клавіші':'Збільшити клавіші')
 }
 let timer
@@ -281,9 +327,17 @@ function changeView(single){
 }
 $('compare').onclick=()=>changeView(false)
 $('solo').onclick=()=>{
- if(!solo)$('one').value=$(baseMap?'a':'b').value
+ if(!solo){
+  $('one').value=$(['heat','fingers'].includes(mode)?'b':baseMap?'a':'b').value
+  if(['heat','fingers'].includes(mode))activeMode.solo=mode
+ }
  changeView(true)
 }
 $('ansi').onclick=()=>{split=false;compute()}
 $('split').onclick=()=>{split=true;compute()}
+if(location.hash==='#heat'){
+ $('a').value='2a11'
+ $('b').value='2a12'
+ activeMode.compare='heat'
+}
 changeView(false)

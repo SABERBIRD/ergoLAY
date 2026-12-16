@@ -9,8 +9,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'layouts/no-ai/1g4/ergoLAY1g4'
-OUT = ROOT / 'layouts/ai/2a8/ergoLAY2a8'
+SRC = ROOT / 'layouts/ai/2a11/ergoLAY2a11'
+OUT = ROOT / 'layouts/ai/2a12/ergoLAY2a12'
 ROWS = [15, 29, 42]
 IDS = [start + col for start in ROWS for col in range(10)]
 LAYERS = ['primary', 'shift', 'altGr', 'shiftAltGr']
@@ -27,14 +27,14 @@ def keys(layout):
 
 BASE = read(SRC.with_suffix('.uk.ansi.txt'))
 K = keys(BASE)
-MOVABLE = [i for i in IDS if chr(K[i]['primary']) in UA]
+MOVABLE = [i for i in IDS if K[i]['primary'] > 0 and chr(K[i]['primary']) in UA]
 LEFT = {i for i in MOVABLE if K[i]['finger'] <= 4}
 PAIRED = {i for i in MOVABLE if K[i]['altGr'] > 0}
 
 
 def corpus(name):
-    text = (ROOT / 'testing' / name).read_text(encoding='utf8').lower()
-    return re.findall(f'[{UA}]+', text)
+    text = (ROOT / 'testing' / name).read_text(encoding='utf8')
+    return re.findall(f'[{UA}{UA.upper()}]+', text)
 
 
 def mapping(layout):
@@ -63,26 +63,30 @@ def geometry(i):
     return row, col + [0, .25, .75][row], finger, effort + 1.5 * max(0, col - 9)
 
 
-def model(words, layout):
+def model(words, layout, legacy=False):
     m = mapping(layout)
     positions = sorted({p for p, alt in m.values()})
     index = {c: positions.index(p) for c, (p, alt) in m.items()}
     n = len(positions)
     freq = np.zeros(n)
+    upper = np.zeros(n)
     pairs = np.zeros((n, n))
     skip = np.zeros_like(pairs)
     alt = 0
     for word in words:
-        seq = [index[c] for c in word]
+        seq = [index[c] for c in word.lower()]
         for c, i in zip(word, seq):
             freq[i] += 1
-            alt += m[c][1]
+            upper[i] += c.isupper()
+            alt += m[c.lower()][1]
         for a, b in zip(seq, seq[1:]):
             pairs[a, b] += 1
         for a, b in zip(seq, seq[2:]):
             skip[a, b] += 1
     total = freq.sum()
     freq /= total
+    upper /= total
+    shifts = upper.sum()
     row, x, finger, effort = np.array([geometry(i) for i in positions]).T
     left = finger <= 4
     same_hand = left[:, None] == left
@@ -94,13 +98,30 @@ def model(words, layout):
     loads = (finger == np.array([1,2,3,4,7,8,9,10])[:, None]).astype(float)
     limits = np.array([.10,.14,.18,.22,.22,.18,.14,.10])
 
+    # Shares of letter keys + opposite-hand Shifts, from left to right.
+    targets = np.array([.075,.095,.165,.165,.165,.165,.095,.075])
+
     def score(order, report=False):
         # order maps original letter bundles to destination positions.
         mass = np.empty(n)
         mass[order] = freq
         ix = order[:, None], order
         balance = mass @ left
-        penalty = 20 * (balance - .5)**2 + 35 * np.sum(np.maximum(loads @ mass - limits, 0)**2)
+        fingers = loads @ mass
+        penalty = 20 * (balance - .5)**2
+        if legacy:
+            penalty += 35 * np.sum(np.maximum(fingers - limits, 0)**2)
+        else:
+            # Reserve a two-point gap between little and ring fingers for letters.
+            gap_l = max(0, .02 + fingers[0] - fingers[1])
+            gap_r = max(0, .02 + fingers[7] - fingers[6])
+            right_shift = upper @ left[order]
+            fingers[0] += shifts - right_shift
+            fingers[7] += right_shift
+            penalty += 70 * np.sum((fingers / (1 + shifts) - targets)**2)
+            penalty += 100 * (gap_l**2 + gap_r**2)
+            penalty += 250 * (max(0, .01 + fingers[0] - fingers[1])**2
+                              + max(0, .01 + fingers[7] - fingers[6])**2)
         value = mass @ effort + penalty + 2 * alt / total
         value += ((pairs * transition[ix]).sum() + 1.5 * (skip * same[ix]).sum()) / total
         if report:
@@ -118,7 +139,7 @@ def search(words):
     rng = random.Random(184)
     best = np.arange(len(pos))
     minimum = score(best)
-    for restart in range(10):
+    for restart in range(70):
         order = np.arange(len(pos))
         current = score(order)
         for step in range(12000):
@@ -142,7 +163,7 @@ def generate(dest):
     assert set(dest) == set(dest.values()) == set(MOVABLE)
     assert all(d in LEFT for d, s in dest.items() if s in PAIRED)
     layout = deepcopy(BASE)
-    layout['label'] = 'ergoLAY2a8.uk.ansi'
+    layout['label'] = 'ergoLAY2a12.uk.ansi'
     for d, k in keys(layout).items():
         if d in dest:
             k.update({layer: K[dest[d]][layer] for layer in LAYERS})
@@ -156,12 +177,7 @@ def export_klc(dest, layout):
     scans = {start + j: f'{scan+j:02x}' for start, scan in
              zip(ROWS, (0x10, 0x1e, 0x2c)) for j in range(10)}
     source = SRC.with_suffix('.klc').read_text(encoding='utf-16')
-    source = source.replace('ergoLAY1G4 - refined using bigram and trigram analysis in Gephi and klanext.keyboard-design.com',
-                            'ergoLAY 2a8').replace('KBD\tergoLAY\t', 'KBD\tergo2a8\t')
-    source = source.replace('(ergoLAY)', '(ergoLAY 2a8)').replace('VERSION\t1.4', 'VERSION\t2.8')
-    # Use one regular space to match KLANext.
-    source = re.sub(r'^39\tSPACE\t.*$', '39\tSPACE\t\t0\t0020\t0020\t-1\t-1\t-1', source, flags=re.M)
-    source = re.sub(r'\nLIGATURE\n.*?\nKEYNAME\n', '\nKEYNAME\n', source, flags=re.S)
+    source = source.replace('2a11', '2a12').replace('VERSION\t2.11', 'VERSION\t2.12')
     header, body = source.split('\nLAYOUT', 1)
     body, footer = body.split('\nKEYNAME\n', 1)
     lines = body.splitlines(keepends=True)
@@ -171,7 +187,7 @@ def export_klc(dest, layout):
         prefix = lines[idx].split('\t', 2)[:2]
         old = body.splitlines(keepends=True)[offsets[scans[s]]]
         lines[idx] = '\t'.join(prefix + [old.split('\t', 2)[2]])
-    for i in IDS:
+    for i in MOVABLE:
         fields = lines[offsets[scans[i]]].split()
         assert [int(fields[j], 16) for j in (3,4,6,7)] == [keys(layout)[i][l] for l in LAYERS]
     output = header + '\nLAYOUT' + ''.join(lines) + '\nKEYNAME\n' + footer
@@ -179,16 +195,17 @@ def export_klc(dest, layout):
 
 
 if __name__ == '__main__':
-    train = corpus('test.text.txt')
+    train = corpus('test.text.txt') + corpus('test.text.modern.txt')
     dest = search(train)
+    OUT.parent.mkdir(exist_ok=True)
     result = generate(dest)
     export_klc(dest, result)
     import subprocess
     import sys
-    subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', '2a8'], check=True)
-    print(''.join(chr(keys(result)[i]['primary']) for i in IDS))
-    for words in [train, corpus('test.text.modern.txt')]:
+    subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', '2a12'], check=True)
+    print(''.join(chr(max(32, keys(result)[i]['primary'])) for i in IDS))
+    for words in [train, corpus('ud-ukrainian-iu/corpus.txt')]:
         for path in [ROOT/'testing/ytsuken.uk.ansi.txt', SRC.with_suffix('.uk.ansi.txt'),
-                     ROOT/'layouts/ai/2a7/ergoLAY2a7.uk.ansi.txt', OUT.with_suffix('.uk.ansi.txt')]:
+                     OUT.with_suffix('.uk.ansi.txt')]:
             pos, score = model(words, read(path))
             print(path.name, '%d %.4f %.2f %.2f %.2f %.2f %.2f' % score(np.arange(len(pos)), True))

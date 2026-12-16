@@ -183,3 +183,11 @@
 ![ergoLAY 2a11 — ANSI та Ortho Split](layouts/ai/2a11/ergoLAY2a11.svg)
 
 [Файли розкладки →](layouts/ai/2a11)
+
+## 2a12
+
+«О» перейшла під лівий середній палець. Під час пошуку враховано роботу обох Shift. Усі пари 2а11 залишилися зліва, фізична N вільна.
+
+![ergoLAY 2a12 — ANSI та Ortho Split](layouts/ai/2a12/ergoLAY2a12.svg)
+
+[Файли розкладки →](layouts/ai/2a12) · [Теплові карти 2а11 та 2а12 →](https://saberbird.github.io/ergoLAY/#heat)

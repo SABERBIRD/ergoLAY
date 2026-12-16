@@ -17,7 +17,7 @@ with sync_playwright() as p:
         const x=analyze(data,stats)
         return [name,[x.n,x.effort,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.alt/x.n]]
     }))]))""")
-    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(12)]
+    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(13)]
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a11'
     for selector in ['#a','#b','#one']:
         assert tab.locator(selector+' option').evaluate_all('opts=>opts.map(o=>o.value)')==order[::-1]
@@ -57,7 +57,7 @@ with sync_playwright() as p:
         tab.click('#compare')
         assert tab.input_value('#b')=='2a11'
         tab.click('#zoom')
-        assert tab.evaluate("document.querySelector('.scroll').scrollWidth>document.querySelector('.scroll').clientWidth")
+        assert tab.evaluate("document.querySelector('#board').parentElement.scrollWidth>document.querySelector('#board').parentElement.clientWidth")
         tab.click('#zoom')
         tab.click('#swap')
         assert tab.input_value('#a')=='2a11'
@@ -67,6 +67,35 @@ with sync_playwright() as p:
         tab.fill('#input','Їжак їв ґудзик')
         tab.wait_for_selector('#board')
         assert '12 літер' in tab.inner_text('#count')
+    tab=browser.new_page()
+    tab.on('pageerror',lambda e:errors.append(str(e)))
+    tab.evaluate("location.hash='heat'")
+    tab.set_content((root/'index.html').read_text())
+    for width in [1280,390]:
+        tab.set_viewport_size({'width':width,'height':940})
+        for kind in ['ansi','split']:
+            tab.click('#'+kind)
+            for mode in ['heat','fingers']:
+                tab.click('button[value='+mode+']')
+                assert tab.is_visible('#firstBoard') and not tab.is_visible('#basis')
+                assert tab.evaluate('document.body.scrollWidth<=innerWidth')
+                assert tab.locator('#firstBoard [data-id="38"] text').first.text_content()=='о'
+                assert tab.locator('#board [data-id="31"] text').first.text_content()=='о'
+                if mode=='heat':
+                    assert tab.evaluate('''()=>document.querySelector('#firstBoard [data-id="38"] rect:nth-child(2)').getAttribute('fill')===document.querySelector('#board [data-id="31"] rect:nth-child(2)').getAttribute('fill')''')
+                    tab.locator('section').screenshot(path=f'/tmp/heat{width}{kind}.png')
+                tab.locator('#firstBoard .key').first.click()
+                assert 'натискань' in tab.inner_text('#firstInfo')
+                tab.locator('#board .key').first.click()
+                assert 'натискань' in tab.inner_text('#info')
+    tab.select_option('#corpus','custom')
+    tab.fill('#input','ООа')
+    tab.locator('#count').filter(has_text='3 літер').wait_for()
+    assert tab.evaluate('[first.shift[1],last.shift[10]]')==[2,2]
+    assert tab.evaluate('Math.abs(sum(Object.values(last.work))-1)<1e-9')
+    tab.click('button[value=heat]')
+    tab.click('#solo')
+    assert not tab.is_visible('#firstBoard') and tab.is_visible('button[value=heat][aria-pressed=true]')
     assert not errors,errors
     browser.close()
     print('Browser checks passed',flush=True)

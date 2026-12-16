@@ -18,8 +18,9 @@ for name,p in sources():
     layouts[name]={i:v for i,v in layout.items() if any(v)}
 corpora={}
 for name,path in [('ud','ud-ukrainian-iu/corpus.txt'),('modern','test.text.modern.txt'),('base','test.text.txt')]:
-    words=re.findall(f'[{abc}]+',(root/'testing'/path).read_text(encoding='utf8').lower())
-    corpora[name]=[Counter(''.join(words))]+[Counter(a+b for w in words for a,b in zip(w,w[d:])) for d in (1,2)]
+    text=(root/'testing'/path).read_text(encoding='utf8')
+    words=re.findall(f'[{abc}]+',text.lower())
+    corpora[name]=[Counter(''.join(words))]+[Counter(a+b for w in words for a,b in zip(w,w[d:])) for d in (1,2)]+[Counter(c.lower() for c in text if c in abc.upper())]
 data=json.dumps([abc,layouts,corpora],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
 html=(web/'template.html').read_text().replace('/*STYLE*/',(web/'style.css').read_text()).replace('/*DATA*/',data).replace('/*APP*/',(web/'app.js').read_text())
 (root/'index.html').write_text(html,encoding='utf8')
