@@ -199,3 +199,11 @@
 ![ergoLAY 2a13 — ANSI та Ortho Split](layouts/ai/2a13/ergoLAY2a13.svg)
 
 [Файли розкладки →](layouts/ai/2a13) · [Порівняти рухи в 2а12 та 2а13 →](https://saberbird.github.io/ergoLAY/#rolls)
+
+## 2a14
+
+ОФ та ЕЄ на лівому середньому пальці. Ж і Х тепер мають окремі клавіші. Решта українських пар — ИЙ, ГҐ, ІЇ, ШЩ і БЬ. Фізична N вільна.
+
+![ergoLAY 2a14 — ANSI та Ortho Split](layouts/ai/2a14/ergoLAY2a14.svg)
+
+[Файли розкладки →](layouts/ai/2a14) · [Порівняти 2а13 та 2а14 →](https://saberbird.github.io/ergoLAY/#2a14)

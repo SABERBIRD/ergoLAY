@@ -17,7 +17,7 @@ with sync_playwright() as p:
         const x=analyze(data,stats)
         return [name,[x.n,x.effort,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.alt/x.n]]
     }))]))""")
-    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(14)]
+    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(15)]
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a11'
     for selector in ['#a','#b','#one']:
         assert tab.locator(selector+' option').evaluate_all('opts=>opts.map(o=>o.value)')==order[::-1]
@@ -114,6 +114,13 @@ with sync_playwright() as p:
         assert movement([0,1,2,0])['runs']['4']['in']==1
         assert movement([0,1,2,3])['effort'] < movement([3,2,1,0])['effort']
     assert tab.evaluate("count('аб вг')[5]") == {}
+    tab=browser.new_page()
+    tab.on('pageerror',lambda e:errors.append(str(e)))
+    tab.evaluate("location.hash='2a14'")
+    tab.set_content((root/'index.html').read_text())
+    assert tab.input_value('#a')=='2a13' and tab.input_value('#b')=='2a14'
+    assert tab.is_visible('#firstBoard') and tab.is_visible('#board')
+    assert tab.evaluate("layouts['2a14'][31].slice(0,2)")==['о','ф']
     assert not errors,errors
     browser.close()
     print('Browser checks passed',flush=True)

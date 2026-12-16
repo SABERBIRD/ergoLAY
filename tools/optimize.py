@@ -37,14 +37,22 @@ SELECTED = "хж шщ еє у п р д ч бь а о ий ії т в н с к ф
 EXTRAS = dict("уў яё аэ юы фъ".split())
 
 
-def selected_layout(extras=False):
+def selected_layout(extras=False, version='2a13'):
+    if version not in ('2a13', '2a14'):
+        raise ValueError(version)
+    bundles = SELECTED
+    extra_letters = EXTRAS
+    if version == '2a14':
+        changes = {'хж': 'ж', 'о': 'оф', 'ф': 'х'}
+        bundles = [changes.get(key, key) for key in SELECTED]
+        extra_letters = {**EXTRAS, 'х': EXTRAS['ф']}
     layout = deepcopy(BASE)
-    layout['label'] = 'ergoLAY2a13.uk.ansi'
-    assert sorted(''.join(SELECTED)) == sorted(UA)
+    layout['label'] = f'ergoLAY{version}.uk.ansi'
+    assert sorted(''.join(bundles)) == sorted(UA)
     physical = keys(layout)
-    for i, bundle in zip(MOVABLE, SELECTED, strict=True):
+    for i, bundle in zip(MOVABLE, bundles, strict=True):
         base = bundle[0]
-        alt = bundle[1:] or (EXTRAS.get(base, '') if extras else '')
+        alt = bundle[1:] or (extra_letters.get(base, '') if extras else '')
         assert not alt or i in LEFT
         physical[i].update(primary=ord(base), shift=ord(base.upper()),
                            altGr=ord(alt) if alt else -1,
@@ -264,12 +272,13 @@ def search(words):
     return {pos[j]: i for i, j in zip(pos, best)}
 
 
-def export_klc(layout):
+def export_klc(layout, output_path=OUT):
     # Keep physical scan codes and virtual keys (including Ctrl shortcuts).
     scans = {start + j: f'{scan+j:02x}' for start, scan in
              zip(ROWS, (0x10, 0x1e, 0x2c)) for j in range(10)}
     source = SRC.with_suffix('.klc').read_text(encoding='utf-16')
-    source = source.replace('2a11', '2a13').replace('VERSION\t2.11', 'VERSION\t2.13')
+    version = output_path.parent.name
+    source = source.replace('2a11', version).replace('VERSION\t2.11', 'VERSION\t' + version.replace('a', '.'))
     header, body = source.split('\nLAYOUT', 1)
     body, footer = body.split('\nKEYNAME\n', 1)
     lines = body.splitlines(keepends=True)
@@ -285,21 +294,26 @@ def export_klc(layout):
         fields = lines[offsets[scans[i]]].split()
         assert [int(fields[j], 16) for j in (3,4,6,7)] == [keys(layout)[i][l] for l in LAYERS]
     output = header + '\nLAYOUT' + ''.join(lines) + '\nKEYNAME\n' + footer
-    OUT.with_suffix('.klc').write_bytes(b'\xff\xfe' + output.replace('\n','\r\n').encode('utf-16le'))
+    output_path.with_suffix('.klc').write_bytes(b'\xff\xfe' + output.replace('\n','\r\n').encode('utf-16le'))
 
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('version', choices=['2a13', '2a14'], nargs='?', default='2a13')
+    version = parser.parse_args().version
+    output_path = ROOT / 'layouts/ai' / version / f'ergoLAY{version}'
     train = corpus('test.text.txt') + corpus('test.text.modern.txt')
-    OUT.parent.mkdir(exist_ok=True)
-    result = selected_layout(extras=True)
-    OUT.with_suffix('.uk.ansi.txt').write_text(json.dumps(result, indent=4)+'\n', encoding='utf8')
-    export_klc(result)
+    output_path.parent.mkdir(exist_ok=True)
+    result = selected_layout(extras=True, version=version)
+    output_path.with_suffix('.uk.ansi.txt').write_text(json.dumps(result, indent=4)+'\n', encoding='utf8')
+    export_klc(result, output_path)
     import subprocess
     import sys
-    subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', '2a13'], check=True)
+    subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', version], check=True)
     print(''.join(chr(max(32, keys(result)[i]['primary'])) for i in IDS))
     for words in [train, corpus('ud-ukrainian-iu/corpus.txt')]:
         for path in [ROOT/'testing/ytsuken.uk.ansi.txt', SRC.with_suffix('.uk.ansi.txt'),
-                     OUT.with_suffix('.uk.ansi.txt')]:
+                     output_path.with_suffix('.uk.ansi.txt')]:
             pos, score = model(words, read(path))
             print(path.name, '%d %.4f %.2f %.2f %.2f %.2f %.2f' % score(np.arange(len(pos)), True))

@@ -397,4 +397,9 @@ if(location.hash==='#rolls'){
  activeMode.compare='fingers'
  $('results').open=true
 }
+if(location.hash==='#2a14'){
+ $('a').value='2a13'
+ $('b').value='2a14'
+ activeMode.compare='heat'
+}
 changeView(false)
