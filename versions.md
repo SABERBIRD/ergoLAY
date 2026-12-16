@@ -8,126 +8,178 @@
 
 Стандартна українська розкладка для порівняння.
 
-[Файл для KLANext](testing/ytsuken.uk.ansi.txt) · [SVG](testing/ytsuken.svg)
+![ЙЦУКЕН — ANSI та Ortho Split](testing/ytsuken.svg)
+
+[Файл для KLANext](testing/ytsuken.uk.ansi.txt)
 
 ## 1
 
 Перші експерименти.
 
-[Файли розкладки →](layouts/no-ai/1) · [SVG](layouts/no-ai/1/ergoLAY1.svg)
+![ergoLAY 1 — ANSI та Ortho Split](layouts/no-ai/1/ergoLAY1.svg)
+
+[Файли розкладки →](layouts/no-ai/1)
 
 ## 2
 
-[Файли розкладки →](layouts/no-ai/2) · [SVG](layouts/no-ai/2/ergoLAY2.svg)
+![ergoLAY 2 — ANSI та Ortho Split](layouts/no-ai/2/ergoLAY2.svg)
+
+[Файли розкладки →](layouts/no-ai/2)
 
 ## 3
 
-[Файли розкладки →](layouts/no-ai/3) · [SVG](layouts/no-ai/3/ergoLAY3.svg)
+![ergoLAY 3 — ANSI та Ortho Split](layouts/no-ai/3/ergoLAY3.svg)
+
+[Файли розкладки →](layouts/no-ai/3)
 
 ## 4
 
-[Файли розкладки →](layouts/no-ai/4) · [SVG](layouts/no-ai/4/ergoLAY4.svg)
+![ergoLAY 4 — ANSI та Ortho Split](layouts/no-ai/4/ergoLAY4.svg)
+
+[Файли розкладки →](layouts/no-ai/4)
 
 ## 5
 
-[Файли розкладки →](layouts/no-ai/5) · [SVG](layouts/no-ai/5/ergoLAY5.svg)
+![ergoLAY 5 — ANSI та Ortho Split](layouts/no-ai/5/ergoLAY5.svg)
+
+[Файли розкладки →](layouts/no-ai/5)
 
 ## 6
 
-[Файли розкладки →](layouts/no-ai/6) · [SVG](layouts/no-ai/6/ergoLAY6.svg)
+![ergoLAY 6 — ANSI та Ortho Split](layouts/no-ai/6/ergoLAY6.svg)
+
+[Файли розкладки →](layouts/no-ai/6)
 
 ## 7
 
-[Файли розкладки →](layouts/no-ai/7) · [SVG](layouts/no-ai/7/ergoLAY7.svg)
+![ergoLAY 7 — ANSI та Ortho Split](layouts/no-ai/7/ergoLAY7.svg)
+
+[Файли розкладки →](layouts/no-ai/7)
 
 ## 8
 
 Завершення етапу ручних перестановок.
 
-[Файли розкладки →](layouts/no-ai/8) · [SVG](layouts/no-ai/8/ergoLAY8.svg)
+![ergoLAY 8 — ANSI та Ortho Split](layouts/no-ai/8/ergoLAY8.svg)
+
+[Файли розкладки →](layouts/no-ai/8)
 
 ## 1g0
 
 Перехід до корпусного аналізу та Gephi.
 
-[Файли розкладки →](layouts/no-ai/1g0) · [SVG](layouts/no-ai/1g0/ergoLAY1g0.svg)
+![ergoLAY 1g0 — ANSI та Ortho Split](layouts/no-ai/1g0/ergoLAY1g0.svg)
+
+[Файли розкладки →](layouts/no-ai/1g0)
 
 ## 1g1
 
-[Файли розкладки →](layouts/no-ai/1g1) · [SVG](layouts/no-ai/1g1/ergoLAY1g1.svg)
+![ergoLAY 1g1 — ANSI та Ortho Split](layouts/no-ai/1g1/ergoLAY1g1.svg)
+
+[Файли розкладки →](layouts/no-ai/1g1)
 
 ## 1g2
 
-[Файли розкладки →](layouts/no-ai/1g2) · [SVG](layouts/no-ai/1g2/ergoLAY1g2.svg)
+![ergoLAY 1g2 — ANSI та Ortho Split](layouts/no-ai/1g2/ergoLAY1g2.svg)
+
+[Файли розкладки →](layouts/no-ai/1g2)
 
 ## 1g3
 
-[Файли розкладки →](layouts/no-ai/1g3) · [SVG](layouts/no-ai/1g3/ergoLAY1g3.svg)
+![ergoLAY 1g3 — ANSI та Ortho Split](layouts/no-ai/1g3/ergoLAY1g3.svg)
+
+[Файли розкладки →](layouts/no-ai/1g3)
 
 ## 1g4
 
 Моя основна розкладка.
 
-[Файли розкладки →](layouts/no-ai/1g4) · [SVG](layouts/no-ai/1g4/ergoLAY1g4.svg)
+![ergoLAY 1g4 — ANSI та Ortho Split](layouts/no-ai/1g4/ergoLAY1g4.svg)
+
+[Файли розкладки →](layouts/no-ai/1g4)
 
 ## 2a0
 
 Українські літери стоять як у 1g4. Відрізняються розміщення символів і наповнення AltGr.
 
-[Файли розкладки →](layouts/ai/2a0) · [SVG](layouts/ai/2a0/ergoLAY2a0.svg)
+![ergoLAY 2a0 — ANSI та Ortho Split](layouts/ai/2a0/ergoLAY2a0.svg)
+
+[Файли розкладки →](layouts/ai/2a0)
 
 ## 2a1
 
-[Файли розкладки →](layouts/ai/2a1) · [SVG](layouts/ai/2a1/ergoLAY2a1.svg)
+![ergoLAY 2a1 — ANSI та Ortho Split](layouts/ai/2a1/ergoLAY2a1.svg)
+
+[Файли розкладки →](layouts/ai/2a1)
 
 ## 2a2
 
 Перший вдалий варіант, створений за допомогою ШІ на основі 1g4.
 
-[Файли розкладки →](layouts/ai/2a2) · [SVG](layouts/ai/2a2/ergoLAY2a2.svg)
+![ergoLAY 2a2 — ANSI та Ortho Split](layouts/ai/2a2/ergoLAY2a2.svg)
+
+[Файли розкладки →](layouts/ai/2a2)
 
 ## 2a3
 
-[Файли розкладки →](layouts/ai/2a3) · [SVG](layouts/ai/2a3/ergoLAY2a3.svg)
+![ergoLAY 2a3 — ANSI та Ortho Split](layouts/ai/2a3/ergoLAY2a3.svg)
+
+[Файли розкладки →](layouts/ai/2a3)
 
 ## 2a4
 
-[Файли розкладки →](layouts/ai/2a4) · [SVG](layouts/ai/2a4/ergoLAY2a4.svg)
+![ergoLAY 2a4 — ANSI та Ortho Split](layouts/ai/2a4/ergoLAY2a4.svg)
+
+[Файли розкладки →](layouts/ai/2a4)
 
 ## 2a5
 
-[Файли розкладки →](layouts/ai/2a5) · [SVG](layouts/ai/2a5/ergoLAY2a5.svg)
+![ergoLAY 2a5 — ANSI та Ortho Split](layouts/ai/2a5/ergoLAY2a5.svg)
+
+[Файли розкладки →](layouts/ai/2a5)
 
 ## 2a6
 
-[Файли розкладки →](layouts/ai/2a6) · [SVG](layouts/ai/2a6/ergoLAY2a6.svg)
+![ergoLAY 2a6 — ANSI та Ortho Split](layouts/ai/2a6/ergoLAY2a6.svg)
+
+[Файли розкладки →](layouts/ai/2a6)
 
 ## 2a7
 
 Варіант, у якому ШІ перебудував усю розкладку з нуля.
 
-[Файли розкладки →](layouts/ai/2a7) · [SVG](layouts/ai/2a7/ergoLAY2a7.svg)
+![ergoLAY 2a7 — ANSI та Ortho Split](layouts/ai/2a7/ergoLAY2a7.svg)
+
+[Файли розкладки →](layouts/ai/2a7)
 
 ## 2a8
 
 Усі 11 літерних пар 1g4 збережено під лівою рукою. Положення розділових знаків те саме, що в 1g4.
 
-[Файли й результати перевірки →](layouts/ai/2a8) · [SVG](layouts/ai/2a8/ergoLAY2a8.svg)
+![ergoLAY 2a8 — ANSI та Ortho Split](layouts/ai/2a8/ergoLAY2a8.svg)
+
+[Файли й результати перевірки →](layouts/ai/2a8)
 
 ## 2a9
 
 До 11 пар із 1g4 додано «с–ц». Усі 12 пар залишилися під лівою рукою. Фізична N вільна для майбутнього символу.
 
-[Файли й результати перевірки →](layouts/ai/2a9) · [SVG](layouts/ai/2a9/ergoLAY2a9.svg)
+![ergoLAY 2a9 — ANSI та Ortho Split](layouts/ai/2a9/ergoLAY2a9.svg)
+
+[Файли й результати перевірки →](layouts/ai/2a9)
 
 ## 2a10
 
 Український алфавіт із парою «е–є».
 
-[Файли розкладки →](layouts/ai/2a10) · [SVG](layouts/ai/2a10/ergoLAY2a10.svg)
+![ergoLAY 2a10 — ANSI та Ortho Split](layouts/ai/2a10/ergoLAY2a10.svg)
+
+[Файли розкладки →](layouts/ai/2a10)
 
 ## 2a11
 
 Сім українських пар і п’ять додаткових на лівій руці. Фізична N вільна.
 
-[Файли розкладки →](layouts/ai/2a11) · [SVG](layouts/ai/2a11/ergoLAY2a11.svg)
+![ergoLAY 2a11 — ANSI та Ortho Split](layouts/ai/2a11/ergoLAY2a11.svg)
+
+[Файли розкладки →](layouts/ai/2a11)
