@@ -7,14 +7,24 @@ const letters=[...abc]
 const add=(obj,k,n=1)=>obj[k]=(obj[k]||0)+n
 const green='#6df3cf',orange='#ffba8b',blue='#8fcfff'
 let split=false,mode='same',selected=null,stats,first,last
+let solo=false,baseMap=false
+const compareModes=['same','effort','jump','alt']
+const singleModes=['bi','heat','fingers',...compareModes]
+const captions={
+ same:'Кількість переходів на іншу клавішу тим самим пальцем. Рахуємо за кінцевою літерою.',
+ effort:'Внесок літер цієї клавіші в загальні зусилля на 1 000 літер.',
+ jump:'Кількість переходів однією рукою через ряд або далі.',
+ alt:'Скільки разів для літер клавіші потрібен AltGr.'
+}
+const activeMode={compare:'same',solo:'bi'}
 const modes={
  same:['Один палець','Зміна кількості переходів одним пальцем на іншу клавішу. Рахуємо за кінцевою літерою.'],
  effort:['Зусилля','Зміна внеску літер у загальний бал на 1 000 літер тексту.'],
- jump:['Стрибки','Зміна кількості переходів однією рукою між верхнім і нижнім рядами.'],
- heat:['Частота','Частка всіх натискань літер на цій клавіші нової розкладки.'],
- fingers:['Пальці','Частка літер на кожному пальці нової розкладки. Колір спільний для всіх його клавіш.'],
+ jump:['Стрибки','Зміна кількості переходів однією рукою через ряд або далі.'],
+ heat:['Частота','Частка всіх натискань літер на цій клавіші.'],
+ fingers:['Пальці','Частка літер на кожному пальці. Колір спільний для всіх його клавіш.'],
  alt:['AltGr','Зміна кількості літер, для яких потрібен AltGr.'],
- bi:['Біграми','Найчастіші сусідства літер у новій розкладці. Вибери клавішу, щоб побачити її зв’язки.']
+ bi:['Біграми','Лінії показують найчастіші переходи між клавішами в обох напрямках. Вибери клавішу, щоб побачити її зв’язки.']
 }
 function count(text){
  const freq={},pairs={},skips={}
@@ -78,16 +88,22 @@ function compute(){
  $('analysis').hidden=empty
  $('empty').hidden=!empty
  if(empty)return
- first=analyze(layouts[$('a').value],stats)
- last=analyze(layouts[$('b').value],stats)
- const a=nameOf($('a').value),b=nameOf($('b').value)
- $('comparison').textContent=a+' → '+b
+ const target=$(solo?'one':'b').value
+ first=solo?null:analyze(layouts[$('a').value],stats)
+ last=analyze(layouts[target],stats)
+ const a=nameOf($('a').value),b=nameOf(target)
+ $('comparison').textContent=solo?b:a+' → '+b
+ $('baseMap').textContent=a
+ $('nextMap').textContent=b
+ $('nextMap').hidden=a===b
+ if(a===b)baseMap=false
  $('count').textContent=fmt(last.n)+' літер · '+fmt(last.trans)+' переходів'
  $('ansi').setAttribute('aria-pressed',!split)
  $('split').setAttribute('aria-pressed',split)
  const rows=[['effort','Зусилля'],['same','Один палець'],['jump','Стрибки'],['alt','AltGr'],['home','Середній ряд'],['left','Ліва рука']]
  const val=(d,k)=>k==='effort'?fmt(d[k],3):fmt(d[k])
  $('stats').innerHTML=rows.slice(0,4).map(([k,title])=>{
+   if(solo)return '<div><small>'+title+'</small><div><b>'+val(last,k)+'</b></div></div>'
    const delta=last[k]-first[k],change=first[k]?signed(100*delta/first[k],1)+'%':signed(delta)
    return '<div><small>'+title+'</small><div><b>'+val(last,k)+'</b> '+(Math.abs(delta)>1e-8?'<em class="'+(delta>0?'bad':'')+'">'+change+'</em>':'')+'</div><span>Було '+val(first,k)+'</span></div>'
  }).join('')
@@ -95,11 +111,12 @@ function compute(){
   const den=['same','jump'].includes(k)?d.trans:d.n
   return den?fmt(100*d[k]/den,2)+'%':'—'
  }
- $('table').innerHTML='<tr><th>Показник</th><th>'+a+'</th><th>'+b+'</th></tr>'+rows.map(([k,t])=>
-  '<tr><td>'+t+'</td>'+[first,last].map(d=>'<td>'+(k==='effort'?val(d,k):rate(d,k))+'</td>').join('')+'</tr>').join('')
+ const columns=solo?[[b,last]]:[[a,first],[b,last]]
+ $('table').innerHTML='<tr><th>Показник</th>'+columns.map(([label])=>'<th>'+label+'</th>').join('')+'</tr>'+rows.map(([k,t])=>
+  '<tr><td>'+t+'</td>'+columns.map(([,d])=>'<td>'+(k==='effort'?val(d,k):rate(d,k))+'</td>').join('')+'</tr>').join('')
  const sample=$('custom').hidden?'Її друг каже, що на ґанку є новий телефон.':$('input').value.slice(0,3000)
  $('sample').replaceChildren()
- for(const [label,d] of [['Оригінал',null],[a,first],[b,last]]){
+ for(const [label,d] of [['Оригінал',null],...columns]){
   const title=document.createElement('b'),p=document.createElement('p')
   title.textContent=label
   for(const c of sample){
@@ -118,12 +135,17 @@ function compute(){
 }
 const fingers={1:'лівий мізинець',2:'лівий безіменний',3:'лівий середній',4:'лівий вказівний',7:'правий вказівний',8:'правий середній',9:'правий безіменний',10:'правий мізинець'}
 function draw(){
- const board=$('board'),items={},links={},wide=!!last.layout[26]?.[0],top=[6,7,9].some(i=>last.layout[i])
+ const mapped=!solo&&baseMap?first:last
+ const label=nameOf($(solo?'one':baseMap?'a':'b').value)
+ const board=$('board'),items={},links={},top=[6,7,9].some(i=>mapped.layout[i])
+ board.setAttribute('aria-label','Клавіатура '+label)
+ $('baseMap').setAttribute('aria-pressed',baseMap)
+ $('nextMap').setAttribute('aria-pressed',!baseMap)
  const gap=split?105:0
- const lines=mode==='bi',absolute=['heat','fingers','bi'].includes(mode)
- $('caption').textContent=modes[mode][1]
+ const lines=mode==='bi',absolute=solo,percent=['heat','fingers'].includes(mode)
+ $('caption').textContent=solo?(captions[mode]||modes[mode][1]):modes[mode][1]+' Знак показує різницю між другою та базовою розкладками.'
  for(const button of $('modes').children)button.setAttribute('aria-pressed',button.value===mode)
- for(const [id,[main,alt,shift]] of Object.entries(last.layout)){
+ for(const [id,[main,alt,shift]] of Object.entries(mapped.layout)){
   const p=position(+id)
   const row=p.row
   const col=+id<15?id-1:id-[15,29,42][row]
@@ -133,12 +155,13 @@ function draw(){
   const key={x,y,main,alt,shift,chars,id:+id,amount:0}
   if(chars.length){
    const get=(d,k)=>sum(chars.map(c=>d.chars[c][k]))
-   key.hits=get(last,'heat')
+   key.hits=get(mapped,'heat')
    key.finger=p.finger
    if(mode==='fingers')key.amount=100*last.load[p.finger]/last.n
    else if(mode==='heat')key.amount=100*key.hits/last.n
    else if(!lines){
-    key.old=get(first,mode);key.now=get(last,mode);key.amount=key.now-key.old
+    key.old=solo?0:get(first,mode);key.now=get(last,mode);key.amount=key.now-key.old
+    if(Math.abs(key.amount)<1e-9)key.amount=0
    }
   }
   items[id]=key
@@ -154,7 +177,7 @@ function draw(){
   edges=Object.entries(links).sort((a,b)=>b[1]-a[1]).slice(0,6)
  }
  const keys=Object.values(items),max=Math.max(1e-9,...keys.map(k=>Math.abs(k.amount)))
- const digits=mode==='effort'?2:absolute&&!lines?1:0
+ const digits=mode==='effort'?2:percent?1:0
  const text=(x,y,t,color,size,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="'+anchor+'">'+t+'</text>'
  const viewWidth=Math.max(...keys.map(k=>k.x))+100
  board.setAttribute('viewBox','-4 -4 '+viewWidth+' '+(top?400:300))
@@ -165,7 +188,7 @@ function draw(){
   const color=absolute?blue:v<0?green:v>0?orange:'#adbed4'
   const intensity=Math.sqrt(Math.abs(v)/max)
   const fill=absolute?'#2177aa':v<0?'#007865':'#ad4922'
-  const value=absolute?fmt(v,digits)+(lines?'':'%'):signed(v,digits)
+  const value=absolute?fmt(v,digits)+(percent?'%':''):signed(v,digits)
   const title=active?k.chars.join(' / ')+' · '+value:''
   result.push('<g transform="translate('+x+' '+y+')" '+(active?'class="key '+(selected===id?'selected':'')+'" tabindex="0" role="button" aria-label="'+title+'" data-id="'+id+'"':'')+'>',
    '<rect width="92" height="92" rx="13" fill="'+(active?'#273a51':'#1c2b40')+'"/>')
@@ -190,7 +213,7 @@ function draw(){
    info.textContent=lines?(edges.map(([ab,n])=>ab.split('-').map(i=>items[i].chars.join('/')).join(' ↔ ')+' · '+fmt(n)).join('    ')||'Немає переходів між клавішами'):'Наведи курсор або торкнися клавіші, щоб побачити деталі.'
    return
   }
-  const extra=absolute?fmt(k.amount,digits)+(lines?' зв’язків':'%'):fmt(k.old,digits)+' → '+fmt(k.now,digits)+' ('+signed(k.amount,digits)+')'
+  const extra=absolute?fmt(k.amount,digits)+(percent?'%':''):fmt(k.old,digits)+' → '+fmt(k.now,digits)+' ('+signed(k.amount,digits)+')'
   info.textContent=k.chars.join(' / ')+'  ·  '+fingers[k.finger]+'  ·  '+fmt(k.hits)+' натискань  ·  '+modes[mode][0]+'  '+extra
  }
  show(lines?null:items[selected])
@@ -201,14 +224,34 @@ function draw(){
   g.onclick=()=>{selected=selected===id?null:id;draw()}
   g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();g.onclick();board.querySelector('[data-id="'+id+'"]').focus()}}
  }
- const legends=absolute?[[blue,lines?'Сусідства клавіш':'Частка літер'],...(lines?[['#ffdb83','До 6 найчастіших пар']]:[])]:[[green,'− Менше'],[orange,'+ Більше']]
+ const legends=absolute?[[blue,lines?'Сусідства клавіш':percent?'Частка літер':mode==='effort'?'Зусилля на 1 000 літер':mode==='alt'?'Натискання AltGr':'Кількість переходів'],...(lines?[['#ffdb83','До 6 найчастіших пар']]:[])]:[[green,'− Менше'],[orange,'+ Більше']]
  $('legend').innerHTML=legends.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')
 }
-for(const id of ['a','b']){
- for(const key of Object.keys(layouts))$(id).add(new Option(nameOf(key),key))
- $(id).value=id==='a'?'1g4':'2a11'
+// JS enumerates numeric property names first. Sort version numbers explicitly.
+const historyOrder=['ytsuken',...Object.keys(layouts).filter(id=>id!=='ytsuken')
+ .sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))]
+// The first eight versions precede both named series.
+historyOrder.sort((a,b)=>series(a)-series(b))
+function series(id){
+ return id==='ytsuken'?0:/^\d+$/.test(id)?1:id.startsWith('1g')?2:3
+}
+for(const id of ['a','b','one']){
+ for(const key of [...historyOrder].reverse())$(id).add(new Option(nameOf(key),key))
+ $(id).value=id==='a'?'ytsuken':'2a11'
  $(id).onchange=compute
 }
+for(const key of historyOrder){
+ const link=document.createElement('button')
+ link.textContent=nameOf(key)
+ link.onclick=()=>{
+  $('catalog').open=false
+  $('one').value=key
+  changeView(true)
+ }
+ $('history').append(link)
+}
+$('baseMap').onclick=()=>{baseMap=true;selected=null;draw()}
+$('nextMap').onclick=()=>{baseMap=false;selected=null;draw()}
 $('swap').onclick=()=>{const a=$('a'),b=$('b');[a.value,b.value]=[b.value,a.value];compute()}
 $('corpus').onchange=()=>{$('custom').hidden=$('corpus').value!=='custom';compute();if(!$('custom').hidden)$('input').focus()}
 $('zoom').onclick=()=>{
@@ -219,12 +262,28 @@ $('zoom').onclick=()=>{
 }
 let timer
 $('input').oninput=()=>{clearTimeout(timer);timer=setTimeout(compute,160)}
-for(const [key,[title]] of Object.entries(modes)){
- const b=document.createElement('button')
- b.textContent=title;b.value=key
- b.onclick=()=>{mode=key;selected=null;draw()}
- $('modes').append(b)
+function changeView(single){
+ solo=single
+ document.body.classList.toggle('solo',solo)
+ $('compare').setAttribute('aria-pressed',!solo)
+ $('solo').setAttribute('aria-pressed',solo)
+ const group=solo?'solo':'compare'
+ mode=activeMode[group]
+ $('modes').replaceChildren()
+ for(const key of solo?singleModes:compareModes){
+  const button=document.createElement('button')
+  button.textContent=modes[key][0]
+  button.value=key
+  button.onclick=()=>{activeMode[group]=mode=key;selected=null;draw()}
+  $('modes').append(button)
+ }
+ compute()
+}
+$('compare').onclick=()=>changeView(false)
+$('solo').onclick=()=>{
+ if(!solo)$('one').value=$(baseMap?'a':'b').value
+ changeView(true)
 }
 $('ansi').onclick=()=>{split=false;compute()}
 $('split').onclick=()=>{split=true;compute()}
-compute()
+changeView(false)

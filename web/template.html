@@ -4,15 +4,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>ergoLAY · Порівняння розкладок</title>
+<title>ergoLAY · Аналіз і порівняння розкладок</title>
 <style>/*STYLE*/</style>
 <header><div><b><svg width="33" height="30" viewBox="0 0 33 30" fill="#008475"><rect y="2" width="13" height="12" rx="3"/><rect x="16" y="2" width="13" height="12" rx="3"/><rect x="4" y="17" width="13" height="12" rx="3"/><rect x="20" y="17" width="13" height="12" rx="3" fill="#162d42"/></svg>ergoLAY</b><nav><a href="#method">Методика</a><a href="https://github.com/SABERBIRD/ergoLAY">GitHub</a></nav></div></header>
 <main>
-<h1>Порівняння розкладок</h1>
+<div id="views" role="group" aria-label="Режим роботи">
+<button id="compare">Порівняння</button><button id="solo">Аналіз однієї розкладки</button>
+</div>
+<details id="catalog"><summary>Усі розкладки</summary><p>Від ЙЦУКЕН до нових версій ergoLAY. Вибери розкладку для окремого аналізу.</p><div id="history"></div></details>
 <div class="controls">
-<label>Базова розкладка<select id="a"></select></label>
-<button id="swap" title="Поміняти місцями" aria-label="Поміняти розкладки місцями">⇄</button>
-<label>Нова розкладка<select id="b"></select></label>
+<label class="dual">Базова розкладка<select id="a"></select></label>
+<button class="dual" id="swap" title="Поміняти місцями" aria-label="Поміняти розкладки місцями">⇄</button>
+<label class="dual">Друга розкладка<select id="b"></select></label>
+<label class="single">Розкладка<select id="one"></select></label>
 <label id="source">Текст для аналізу<select id="corpus"><option value="ud">UD Ukrainian-IU</option><option value="modern">Сучасний текст</option><option value="base">Основний текст</option><option value="custom">Власний текст</option></select></label>
 </div>
 <div id="custom" hidden><textarea id="input" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Власний текст" placeholder="Введи або встав український текст…"></textarea>Текст залишається у твоєму браузері. Після оновлення сторінки він зникне.</div>
@@ -22,9 +26,10 @@
 <div class="stats" id="stats" aria-live="polite"></div>
 <section>
 <div class="top"><h2 id="comparison"></h2><div id="switch"><button id="zoom" aria-label="Збільшити клавіші" aria-pressed="false">2×</button><button id="ansi">ANSI</button><button id="split">Ortho Split</button></div></div>
+<div id="basis" class="dual" role="group" aria-label="Розміщення клавіш"><span>Клавіші на схемі</span><button id="baseMap"></button><button id="nextMap"></button></div>
 <div id="modes"></div>
 <div id="caption"></div>
-<div class="scroll"><svg id="board" aria-label="Клавіатура нової розкладки"></svg></div>
+<div class="scroll"><svg id="board" aria-label="Клавіатура"></svg></div>
 <div id="info" aria-live="polite"></div>
 <div class="legend"><div id="legend"></div><span id="count"></span></div>
 </section>
@@ -32,10 +37,11 @@
 <details id="reading"><summary>Текст без AltGr</summary><div id="sample"></div><small>Для власного тексту показано перші 3 000 символів, для готових корпусів — однаковий приклад.</small></details>
 </div>
 <details id="method"><summary>Методика й джерела</summary>
-<p>Рахуємо українські літери без урахування регістру. Інші знаки розділяють слова. Кожен перехід належить кінцевій літері. На схемі нової розкладки об’єднуємо значення для літер однієї клавіші в обох варіантах. Зміна дорівнює новому значенню мінус базове.</p>
+<p>Рахуємо українські літери без урахування регістру. Інші знаки розділяють слова. Кожен перехід належить кінцевій літері. У порівнянні від значення другої розкладки віднімаємо базове. Кнопки «Клавіші на схемі» змінюють лише розташування і групування літер. Наприклад, для клавіші «с–є» підсумовуємо показники «с» та «є» в кожній розкладці, навіть коли в іншій вони розділені. Щоб змінити напрям порівняння, поміняй розкладки місцями.</p>
 <p>Зусилля — базова модель ergoLAY. Враховано ряд і палець, AltGr, зміщення до центру й країв, відстані, зміну клавіші одним пальцем, стрибки через ряд, повернення через одну літеру й баланс навантаження. Баланс у вартості кожної літери розподілено пропорційно її частоті на відповідному пальці. Менший бал означає менші розраховані зусилля. Реальна швидкість залежить від навичок.</p>
-<p>Для ANSI діє стандартна схема пальців. У версіях 3 та 4 літери цифрового ряду мають базову вартість 2,4. Стрибок охоплює два або більше рядів. На спліті колонки вирівняні, відстані перераховано. Для додаткових літер праворуч схема ширша. Біграми поєднують сусідні літери в межах слова в обох напрямках.</p>
-<p>Статистика корпусу <a href="https://github.com/UniversalDependencies/UD_Ukrainian-IU">UD Ukrainian-IU</a> від Institute for Ukrainian отримана з очищеної вибірки. <a href="https://github.com/SABERBIRD/ergoLAY/tree/codex/ukrainian-iu-corpus/testing/ud-ukrainian-iu">Джерела й автори</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Інші два тексти взято з <a href="https://github.com/SABERBIRD/ergoLAY/tree/main/testing">ergoLAY</a>.</p>
+<p>Для ANSI діє стандартна схема пальців. У версіях 3 та 4 літери цифрового ряду мають базову вартість 2,4. Стрибок охоплює два або більше рядів. На спліті колонки вирівняні, відстані перераховано. Для додаткових літер праворуч схема ширша. В окремому аналізі біграми — пари сусідніх літер у слові. Лінія об’єднує переходи між двома різними клавішами в обох напрямках, зокрема й через AltGr. Що товща лінія, то частіший перехід. Число на клавіші враховує всі її зв’язки, навіть якщо видно лише шість найчастіших.</p>
+<p>Статистика корпусу <a href="https://github.com/UniversalDependencies/UD_Ukrainian-IU">UD Ukrainian-IU</a> від Institute for Ukrainian отримана з очищеної вибірки. <a href="https://github.com/SABERBIRD/ergoLAY/tree/codex/ukrainian-iu-corpus/testing/ud-ukrainian-iu">Джерела й автори</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p>
+<p>Основний і сучасний тексти взято з відкритих джерел в інтернеті. Точні першоджерела невідомі. Ліцензії цих двох текстів не перевірено.</p>
 </details>
 </main>
 <script>const [abc,layouts,corpora]=/*DATA*/;
