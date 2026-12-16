@@ -4,6 +4,12 @@
 
 [Як створити SVG для нової версії](tools/previews.md)
 
+## ЙЦУКЕН
+
+Стандартна українська розкладка для порівняння.
+
+[Файл для KLANext](testing/ytsuken.uk.ansi.txt) · [SVG](testing/ytsuken.svg)
+
 ## 1
 
 Перші експерименти.
@@ -125,9 +131,3 @@
 Сім українських пар і п’ять додаткових на лівій руці. Фізична N вільна.
 
 [Файли розкладки →](layouts/ai/2a11) · [SVG](layouts/ai/2a11/ergoLAY2a11.svg)
-
-## ЙЦУКЕН
-
-Стандартна українська розкладка для порівняння.
-
-[Файл для KLANext](testing/ytsuken.uk.ansi.txt) · [SVG](testing/ytsuken.svg)
