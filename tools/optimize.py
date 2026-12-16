@@ -51,6 +51,9 @@ def mapping(layout):
 # Distances and relative effort for each physical position, including extra
 # right pinky keys in the standard Ukrainian layout.
 def geometry(i):
+    if 1 <= i <= 10:
+        # Layouts 3 and 4 use number keys 6 and 7 for letters.
+        return -1, i - 1.5, K[i]["finger"], 2.4 + (.85 if i in (5, 6) else 0)
     row = next(r for r, start in enumerate(ROWS) if start <= i < start + 12)
     col = i - ROWS[row]
     finger = K[i]['finger']
@@ -86,7 +89,7 @@ def model(words, layout):
     same = (finger[:, None] == finger) & ~np.eye(n, dtype=bool)
     dy = abs(row[:, None] - row)
     distance = np.hypot(x[:, None] - x, dy)
-    jump = same_hand & (dy == 2)
+    jump = same_hand & (dy >= 2)
     transition = same * (5 + 2 * distance) + .45 * same_hand + 2 * jump
     loads = (finger == np.array([1,2,3,4,7,8,9,10])[:, None]).astype(float)
     limits = np.array([.10,.14,.18,.22,.22,.18,.14,.10])
