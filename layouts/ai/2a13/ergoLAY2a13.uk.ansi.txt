@@ -161,12 +161,12 @@
             "numpad": -1
         },
         {
-            "primary": 1088,
-            "shift": 1056,
+            "primary": 1096,
+            "shift": 1064,
             "finger": 2,
             "id": 16,
-            "altGr": 1092,
-            "shiftAltGr": 1060,
+            "altGr": 1097,
+            "shiftAltGr": 1065,
             "numpad": -1
         },
         {
@@ -174,17 +174,17 @@
             "shift": 1045,
             "finger": 3,
             "id": 17,
-            "altGr": 1101,
-            "shiftAltGr": 1069,
+            "altGr": 1108,
+            "shiftAltGr": 1028,
             "numpad": -1
         },
         {
-            "primary": 1075,
-            "shift": 1043,
+            "primary": 1091,
+            "shift": 1059,
             "finger": 4,
             "id": 18,
-            "altGr": 1169,
-            "shiftAltGr": 1168,
+            "altGr": 1118,
+            "shiftAltGr": 1038,
             "numpad": -1
         },
         {
@@ -215,8 +215,8 @@
             "numpad": -1
         },
         {
-            "primary": 1074,
-            "shift": 1042,
+            "primary": 1088,
+            "shift": 1056,
             "finger": 8,
             "id": 22,
             "altGr": -1,
@@ -224,8 +224,8 @@
             "numpad": -1
         },
         {
-            "primary": 1094,
-            "shift": 1062,
+            "primary": 1076,
+            "shift": 1044,
             "finger": 9,
             "id": 23,
             "altGr": -1,
@@ -233,8 +233,8 @@
             "numpad": -1
         },
         {
-            "primary": 1079,
-            "shift": 1047,
+            "primary": 1095,
+            "shift": 1063,
             "finger": 10,
             "id": 24,
             "altGr": -1,
@@ -278,21 +278,21 @@
             "numpad": -1
         },
         {
-            "primary": 1091,
-            "shift": 1059,
+            "primary": 1073,
+            "shift": 1041,
             "finger": 1,
             "id": 29,
-            "altGr": 1118,
-            "shiftAltGr": 1038,
+            "altGr": 1100,
+            "shiftAltGr": 1068,
             "numpad": -1
         },
         {
-            "primary": 1089,
-            "shift": 1057,
+            "primary": 1072,
+            "shift": 1040,
             "finger": 2,
             "id": 30,
-            "altGr": 1108,
-            "shiftAltGr": 1028,
+            "altGr": 1101,
+            "shiftAltGr": 1069,
             "numpad": -1
         },
         {
@@ -323,8 +323,8 @@
             "numpad": -1
         },
         {
-            "primary": 1083,
-            "shift": 1051,
+            "primary": 1090,
+            "shift": 1058,
             "finger": 7,
             "id": 34,
             "altGr": -1,
@@ -332,8 +332,8 @@
             "numpad": -1
         },
         {
-            "primary": 1085,
-            "shift": 1053,
+            "primary": 1074,
+            "shift": 1042,
             "finger": 7,
             "id": 35,
             "altGr": -1,
@@ -341,8 +341,8 @@
             "numpad": -1
         },
         {
-            "primary": 1090,
-            "shift": 1058,
+            "primary": 1085,
+            "shift": 1053,
             "finger": 8,
             "id": 36,
             "altGr": -1,
@@ -350,8 +350,8 @@
             "numpad": -1
         },
         {
-            "primary": 1072,
-            "shift": 1040,
+            "primary": 1089,
+            "shift": 1057,
             "finger": 9,
             "id": 37,
             "altGr": -1,
@@ -359,8 +359,8 @@
             "numpad": -1
         },
         {
-            "primary": 1076,
-            "shift": 1044,
+            "primary": 1082,
+            "shift": 1050,
             "finger": 10,
             "id": 38,
             "altGr": -1,
@@ -387,17 +387,17 @@
             "id": 41
         },
         {
-            "primary": 1096,
-            "shift": 1064,
+            "primary": 1092,
+            "shift": 1060,
             "finger": 1,
             "id": 42,
-            "altGr": 1097,
-            "shiftAltGr": 1065,
+            "altGr": 1098,
+            "shiftAltGr": 1066,
             "numpad": -1
         },
         {
-            "primary": 1095,
-            "shift": 1063,
+            "primary": 1102,
+            "shift": 1070,
             "finger": 2,
             "id": 43,
             "altGr": 1099,
@@ -414,12 +414,12 @@
             "numpad": -1
         },
         {
-            "primary": 1100,
-            "shift": 1068,
+            "primary": 1075,
+            "shift": 1043,
             "finger": 4,
             "id": 45,
-            "altGr": 1098,
-            "shiftAltGr": 1066,
+            "altGr": 1169,
+            "shiftAltGr": 1168,
             "numpad": -1
         },
         {
@@ -450,8 +450,8 @@
             "numpad": -1
         },
         {
-            "primary": 1082,
-            "shift": 1050,
+            "primary": 1083,
+            "shift": 1051,
             "finger": 8,
             "id": 49,
             "altGr": -1,
@@ -459,8 +459,8 @@
             "numpad": -1
         },
         {
-            "primary": 1102,
-            "shift": 1070,
+            "primary": 1079,
+            "shift": 1047,
             "finger": 9,
             "id": 50,
             "altGr": -1,
@@ -468,8 +468,8 @@
             "numpad": -1
         },
         {
-            "primary": 1073,
-            "shift": 1041,
+            "primary": 1094,
+            "shift": 1062,
             "finger": 10,
             "id": 51,
             "altGr": -1,

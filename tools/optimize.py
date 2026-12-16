@@ -32,7 +32,25 @@ BASE = read(SRC.with_suffix('.uk.ansi.txt'))
 K = keys(BASE)
 MOVABLE = [i for i in IDS if K[i]['primary'] > 0 and chr(K[i]['primary']) in UA]
 LEFT = {i for i in MOVABLE if K[i]['finger'] <= 4}
-PAIRED = {i for i in MOVABLE if K[i]['altGr'] > 0}
+# Selected Ukrainian key bundles in physical ANSI order, skipping punctuation and N.
+SELECTED = "хж шщ еє у п р д ч бь а о ий ії т в н с к ф ю я гґ м л з ц".split()
+EXTRAS = dict("уў яё аэ юы фъ".split())
+
+
+def selected_layout(extras=False):
+    layout = deepcopy(BASE)
+    layout['label'] = 'ergoLAY2a13.uk.ansi'
+    assert sorted(''.join(SELECTED)) == sorted(UA)
+    physical = keys(layout)
+    for i, bundle in zip(MOVABLE, SELECTED, strict=True):
+        base = bundle[0]
+        alt = bundle[1:] or (EXTRAS.get(base, '') if extras else '')
+        assert not alt or i in LEFT
+        physical[i].update(primary=ord(base), shift=ord(base.upper()),
+                           altGr=ord(alt) if alt else -1,
+                           shiftAltGr=ord(alt.upper()) if alt else -1)
+    mapping(layout)
+    return layout
 
 
 def corpus(name):
@@ -219,7 +237,9 @@ def model(words, layout, legacy=False, *, previous=False):
 
 
 def search(words):
-    pos, score = model(words, BASE)
+    seed = selected_layout()
+    paired = {i for i, alt in mapping(seed).values() if alt}
+    pos, score = model(words, seed)
     assert pos == MOVABLE
     rng = random.Random(184)
     best = np.arange(len(pos))
@@ -229,8 +249,8 @@ def search(words):
         current = score(order)
         for step in range(12000):
             a, b = rng.sample(range(len(pos)), 2)
-            if ((pos[a] in PAIRED and pos[order[b]] not in LEFT) or
-                    (pos[b] in PAIRED and pos[order[a]] not in LEFT)):
+            if ((pos[a] in paired and pos[order[b]] not in LEFT) or
+                    (pos[b] in paired and pos[order[a]] not in LEFT)):
                 continue
             order[a], order[b] = order[b], order[a]
             cost = score(order)
@@ -244,20 +264,7 @@ def search(words):
     return {pos[j]: i for i, j in zip(pos, best)}
 
 
-def generate(dest):
-    assert set(dest) == set(dest.values()) == set(MOVABLE)
-    assert all(d in LEFT for d, s in dest.items() if s in PAIRED)
-    layout = deepcopy(BASE)
-    layout['label'] = 'ergoLAY2a13.uk.ansi'
-    for d, k in keys(layout).items():
-        if d in dest:
-            k.update({layer: K[dest[d]][layer] for layer in LAYERS})
-    mapping(layout)
-    OUT.with_suffix('.uk.ansi.txt').write_text(json.dumps(layout, indent=4)+'\n', encoding='utf8')
-    return layout
-
-
-def export_klc(dest, layout):
+def export_klc(layout):
     # Keep physical scan codes and virtual keys (including Ctrl shortcuts).
     scans = {start + j: f'{scan+j:02x}' for start, scan in
              zip(ROWS, (0x10, 0x1e, 0x2c)) for j in range(10)}
@@ -267,12 +274,14 @@ def export_klc(dest, layout):
     body, footer = body.split('\nKEYNAME\n', 1)
     lines = body.splitlines(keepends=True)
     offsets = {line.split('\t')[0]: i for i, line in enumerate(lines)}
-    for d, s in dest.items():
-        idx = offsets[scans[d]]
-        prefix = lines[idx].split('\t', 2)[:2]
-        old = body.splitlines(keepends=True)[offsets[scans[s]]]
-        lines[idx] = '\t'.join(prefix + [old.split('\t', 2)[2]])
+    physical = keys(layout)
     for i in MOVABLE:
+        idx = offsets[scans[i]]
+        prefix = lines[idx].split('\t', 2)[:2]
+        base, shift, alt, upper = [physical[i][layer] for layer in LAYERS]
+        caps = 5 if alt > 0 else 1
+        values = [f'{v:04x}' if v > 0 else '-1' for v in (base, shift, -1, alt, upper)]
+        lines[idx] = '\t'.join(prefix + ['', str(caps)] + values) + '\n'
         fields = lines[offsets[scans[i]]].split()
         assert [int(fields[j], 16) for j in (3,4,6,7)] == [keys(layout)[i][l] for l in LAYERS]
     output = header + '\nLAYOUT' + ''.join(lines) + '\nKEYNAME\n' + footer
@@ -281,10 +290,10 @@ def export_klc(dest, layout):
 
 if __name__ == '__main__':
     train = corpus('test.text.txt') + corpus('test.text.modern.txt')
-    dest = search(train)
     OUT.parent.mkdir(exist_ok=True)
-    result = generate(dest)
-    export_klc(dest, result)
+    result = selected_layout(extras=True)
+    OUT.with_suffix('.uk.ansi.txt').write_text(json.dumps(result, indent=4)+'\n', encoding='utf8')
+    export_klc(result)
     import subprocess
     import sys
     subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', '2a13'], check=True)
