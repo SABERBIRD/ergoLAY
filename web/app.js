@@ -40,15 +40,15 @@ function count(text){
  const upper={}
  const capitals=abc.toUpperCase()
  for(const c of text)if(capitals.includes(c))add(upper,c.toLowerCase())
- return [freq,pairs,skips,upper,triples,quads,text.toLowerCase().match(new RegExp('['+abc+']+','g'))||[]]
+ return [freq,pairs,skips,upper,triples,quads,text.toLowerCase().match(new RegExp('['+abc+']+','g'))||[],text.match(new RegExp('['+abc+capitals+']+','g'))||[]]
 }
 function position(id){
- if(id<15)return {id,row:-1,finger:7,left:false,x:id-1-(split?0:.5),reach:2.4+(id===6?.85:0)}
+ if(id<15)return {id,col:id-1,row:-1,finger:7,left:false,x:id-1-(split?0:.5),reach:2.4+(id===6?.85:0)}
  const row=id<29?0:id<42?1:2,col=id-[15,29,42][row]
  const finger=[1,2,3,4,4,7,7,8,9,10,10,10][col]
  const reach=[1,0,1.35][row]+({1:.65,2:.22,9:.22,10:.65}[finger]||0)
               +([4,5].includes(col)?.85:0)+1.5*Math.max(0,col-9)
- return {id,row,finger,left:finger<=4,x:col+(split?0:[0,.25,.75][row]),reach}
+ return {id,col,row,finger,left:finger<=4,x:col+(split?0:[0,.25,.75][row]),reach}
 }
 // Positive for an inward roll, negative for outward, zero for no roll.
 function roll(a,b){
@@ -87,7 +87,24 @@ function pathCost(seq,changes,totals,num){
  }
  seq[n-1].adjust+=num*cost
 }
-function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
+function strain(a,b){
+ if(a.left!==b.left)return [0,false]
+ if(a.finger===b.finger)return [0,a.id!==b.id]
+ const x=a.col,y=b.col,dy=Math.abs(a.row-b.row)
+ const stretch=(Math.min(x,y)===2&&Math.max(x,y)===4)||(Math.min(x,y)===5&&Math.max(x,y)===7)
+ const scissors=dy>0&&dy<=2&&[2,3,8,9].includes(a.row>b.row?a.finger:b.finger)
+ const reach=dy>0&&Math.abs(x-y)>=3
+ return [1.5*stretch+(dy===1?.9:1.2)*scissors+.45*reach,stretch||scissors]
+}
+function tripleCost(a,b,c){
+ let cost=1.5*(strain(a,b)[1]&&strain(b,c)[1])
+ const x=a.finger,y=b.finger,z=c.finger
+ if(x===y||x===z||y===z)return cost
+ if(a.left!==c.left)return cost-.30
+ if(a.left===b.left&&(x-y)*(y-z)<0)cost+=.2+([x,y,z].some(f=>f===4||f===7)?0:1.3)
+ return cost
+}
+function analyze(layout,[freq,pairs,skips,upper,triples,quads,words,originals]){
  const uphill=Number($('uphill').value)
  const directions=[[0,0,0],[0,0,0]]
  const paths={2:{all:0,flat:0,down:0},3:{all:0,flat:0,down:0},4:{all:0,flat:0,down:0}}
@@ -99,7 +116,7 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
   for(const [layer,c] of key.slice(0,2).entries()){
    if(!c||!abc.includes(c)||(layer&&key[0]===c))continue
    const p=position(+id),hits=freq[c]||0
-   chars[c]={...p,free:key[0]===key[1],adjust:0,layer,altLetters:hits*layer,heat:hits,same:0,jump:0,alt:hits*layer,effort:hits*(p.reach+4*layer)}
+   chars[c]={...p,free:key[0]===key[1],adjust:layer*(.25*hits+1.5*(upper[c]||0)),layer,altLetters:hits*layer,heat:hits,same:0,jump:0,alt:hits*layer,effort:hits*(p.reach+4*layer)}
    add(load,p.finger,hits)
    add(shift,p.left?10:1,upper[c]||0)
    if(p.left)left+=hits
@@ -109,23 +126,27 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
  const id=Object.keys(layouts).find(k=>layouts[k]===layout)
  const free=letters.filter(c=>chars[c].free)
  if(free.length){
-  let encoded
+  let encoded,caps={}
   if(Array.isArray(words)){
    encoded=[{},{},{},{}]
    words=words.map(w=>encodeHold(w,chars))
+   words.forEach((w,i)=>{
+    for(let j=0;j<w.length;j++)if(w[j]!==w[j].toLowerCase()&&originals[i][j]===w[j])add(caps,w[j].toLowerCase())
+   })
    for(const word of words)for(let i=0;i<word.length;i++){
     for(let k=1;k<=4&&k+i<=word.length;k++)add(encoded[k-1],word.slice(i,i+k))
    }
-  }else encoded=words[id].slice(2)
+  }else{encoded=words[id].slice(2);caps=words[id][6]}
   const [heldFreq,heldPairs,heldTriples,heldQuads]=encoded
   pairs=heldPairs;triples=heldTriples;quads=heldQuads
   for(const c of free){
    const held=heldFreq[c.toUpperCase()]||0
-   chars[c.toUpperCase()]={...chars[c],heat:0,layer:1,alt:held,effort:2*held}
+   chars[c.toUpperCase()]={...chars[c],heat:0,layer:1,adjust:.25*held+1.5*(caps[c]||0),alt:held,effort:2*held}
   }
  }
  for(const [ab,num] of Object.entries(pairs)){
   const a=chars[ab[0]],b=chars[ab[1]],dy=Math.abs(a.row-b.row)
+  b.adjust+=num*strain(a,b)[0]
   pathCost([a,b],a.layer!==b.layer,paths,num)
   if(a.layer&&b.layer){b.alt-=num;b.effort-=2*num}
   if(a.layer!==b.layer){
@@ -162,6 +183,7 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
    const x=roll(a,b),y=roll(b,c),z=d?roll(c,d):0
    const run=runs[gram.length]
    const changes=Number(a.layer!==b.layer)+Number(b.layer!==c.layer)+Number(!!d&&c.layer!==d.layer)
+   if(!d)c.adjust+=num*tripleCost(a,b,c)
    pathCost(d?[a,b,c,d]:[a,b,c],changes,paths,num)
    run.total+=num
    if(d&&a.finger===d.finger&&a.id!==d.id)d.effort+=.45*num
@@ -558,6 +580,13 @@ if(['#2a15','#1g4-2a15','#ua-2a15'].includes(location.hash)){
  activeMode.compare='fingers'
  $('directions').open=true
  $('layerPanel').open=true
+ $('results').open=true
+}
+if(['#2a17','#1g4-2a17','#ua-2a17'].includes(location.hash)){
+ $('a').value=location.hash==='#2a17'?'2a16':location.hash==='#ua-2a17'?'ytsuken':'1g4'
+ $('b').value='2a17'
+ activeMode.compare='heat'
+ $('rollPanel').open=true
  $('results').open=true
 }
 if(['#2a16','#1g4-2a16','#ua-2a16'].includes(location.hash)){

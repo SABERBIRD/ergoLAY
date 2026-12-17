@@ -5,7 +5,7 @@ import numpy as np
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'tools'))
 import optimize as o
-import rolls
+import rolls, model17
 scores=json.loads(Path('/tmp/ergoscores.json').read_text())
 sources=runpy.run_path(str(root/'tools/generate-preview.py'))['sources']
 for key,file in [('base','test.text.txt'),('modern','test.text.modern.txt'),('ud','ud-ukrainian-iu/corpus.txt')]:
@@ -43,5 +43,7 @@ for key,file in [('base','test.text.txt'),('modern','test.text.modern.txt'),('ud
                     directions[int((i>j)==(i<=4)),1+int(np.sign(delta))]+=times
         expected=[*score(np.arange(len(pos)),True),starts,used,multiple,full,broken,middle,*directions.flat]
         expected.extend(rolls.score(words,layout,expected[1]))
+        add,_=model17.extra(layout,words)
+        expected[-7]+=add(np.arange(len(pos)))
         np.testing.assert_allclose(scores[key][name],expected,atol=1e-8,err_msg=key+' '+name)
     print(key,len(scores[key]),'layouts OK')

@@ -79,15 +79,16 @@ def duplicates(layout):
 
 
 def mapping(layout):
+    alphabet=layout.get("alphabet",UA)
     result = {}
     for k in layout['keys']:
         for layer in ['primary', 'altGr']:
-            if k.get(layer, -1) > 0 and (c := chr(k[layer])) in UA:
+            if k.get(layer, -1) > 0 and (c := chr(k[layer])) in alphabet:
                 if layer == 'altGr' and k['primary'] == k[layer]:
                     continue
                 assert c not in result
                 result[c] = k['id'], layer == 'altGr'
-    assert set(result) == set(UA)
+    assert set(result) == set(alphabet)
     return result
 
 

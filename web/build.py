@@ -27,7 +27,7 @@ for name,path in [('ud','ud-ukrainian-iu/corpus.txt'),('modern','test.text.moder
         corpora[name].append(Counter(w[i:i+size] for w in words for i in range(len(w)-size+1)))
     # Store aggregate counts only, not the source words.
     summaries={}
-    counts=Counter(words)
+    counts=Counter(re.findall(f'[{abc}{abc.upper()}]+',text))
     details={}
     corpora[name].append(details)
     for version,layout in layouts.items():
@@ -38,17 +38,22 @@ for name,path in [('ud','ud-ukrainian-iu/corpus.txt'),('modern','test.text.moder
             # Uppercase in these histograms denotes a held duplicate only.
             # Actual capitals are already counted in a separate Shift histogram.
             extra=[Counter() for _ in range(4)] if free else []
-            for word,times in counts.items():
+            caps=Counter()
+            for original,times in counts.items():
+                word=original.lower()
                 if not alt.isdisjoint(word):
                     used+=times
                     held=hold(word,alt,free)
                     multiple+=times*(sum(v and (not i or not held[i-1]) for i,v in enumerate(held))>1)
                     if free:
+                        for c,on in zip(original,held):
+                            if on and c.isupper() and c.lower() in free:
+                                caps[c.lower()]+=times
                         word=''.join(c.upper() if on and c in free else c for c,on in zip(word,held))
                 for k,group in enumerate(extra,1):
                     for i in range(len(word)-k+1):
                         group[word[i:i+k]]+=times
-            summaries[alt,free]=[used,multiple,*extra]
+            summaries[alt,free]=[used,multiple,*extra,caps]
         details[version]=summaries[alt,free]
 data=json.dumps([abc,layouts,corpora],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
 html=(web/'template.html').read_text().replace('/*STYLE*/',(web/'style.css').read_text()).replace('/*DATA*/',data).replace('/*APP*/',(web/'app.js').read_text())

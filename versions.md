@@ -223,3 +223,11 @@
 ![ergoLAY 2a16 — ANSI та Ortho Split](layouts/ai/2a16/ergoLAY2a16.svg)
 
 [Файли 2а16 →](layouts/ai/2a16) · [Порівняти з 1ґ4 →](https://saberbird.github.io/ergoLAY/#1g4-2a16) · [Напрями й ваги →](testing.md#2a16)
+
+## 2a17
+
+Сім пар зліва, зокрема О–Ф. Під час пошуку враховано розтягування, розвороти й утримання AltGr.
+
+![ergoLAY 2a17 — ANSI та Ortho Split](layouts/ai/2a17/ergoLAY2a17.svg)
+
+[Файли 2а17 →](layouts/ai/2a17) · [Порівняти з 1ґ4 →](https://saberbird.github.io/ergoLAY/#1g4-2a17) · [Методика →](testing.md#2a17)
