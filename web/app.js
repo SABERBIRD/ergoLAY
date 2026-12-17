@@ -26,6 +26,43 @@ const modes={
  alt:['AltGr','Зміна кількості натискань AltGr. Сусідні літери на цьому шарі вводимо одним утриманням.'],
  bi:['Біграми','Лінії показують найчастіші переходи між клавішами в обох напрямках. Вибери клавішу, щоб побачити її зв’язки.']
 }
+function countSymbols(text){
+ const hits={},edges={}
+ let previous=''
+ for(const raw of text.toLowerCase()){
+  const c=aliases[raw]||raw
+  if(c===' '||marks.includes(c))add(hits,c)
+  if(previous&&((marks.includes(c)&&(abc+marks).includes(previous))||
+                (abc.includes(c)&&marks.includes(previous))))add(edges,previous+c)
+  previous=c
+ }
+ return [hits,edges]
+}
+function symbolCost(id,[hits,edges],chars,load,shift,uphill){
+ const positions=symbols[id],spaces=hits[' ']||0
+ let punctuation=0,symbolShift=0,symbolAlt=0,cost=.25*spaces
+ const physical={}
+ for(const [c,num] of Object.entries(hits)){
+  if(c===' ')continue
+  const [key,sh,alt]=positions[c],p=position(key)
+  physical[c]=p
+  cost+=num*(1+p.reach+sh+4*alt)
+  add(load,p.finger,num)
+  add(shift,p.left?10:1,sh*num)
+  punctuation+=num
+  symbolShift+=sh*num
+  symbolAlt+=alt*num
+ }
+ for(const [pair,num] of Object.entries(edges)){
+  const a=physical[pair[0]]||chars[pair[0]],b=physical[pair[1]]||chars[pair[1]]
+  if(a.left!==b.left)continue
+  const dy=Math.abs(a.row-b.row)
+  cost+=num*(.45+2*(dy>=2))
+  if(a.finger!==b.finger)cost+=num*(.6*(roll(a,b)<0)+uphill*Math.max(0,a.row-b.row))
+  else if(a.id!==b.id)cost+=num*(9+2*Math.hypot(a.x-b.x,dy))
+ }
+ return {spaces,punctuation,symbolShift,symbolAlt,cost}
+}
 function count(text){
  const freq={},pairs={},skips={},triples={},quads={}
  for(const [word] of text.toLowerCase().matchAll(new RegExp('['+abc+']+','g'))){
@@ -40,10 +77,13 @@ function count(text){
  const upper={}
  const capitals=abc.toUpperCase()
  for(const c of text)if(capitals.includes(c))add(upper,c.toLowerCase())
- return [freq,pairs,skips,upper,triples,quads,text.toLowerCase().match(new RegExp('['+abc+']+','g'))||[],text.match(new RegExp('['+abc+capitals+']+','g'))||[]]
+ return [freq,pairs,skips,upper,triples,quads,text.toLowerCase().match(new RegExp('['+abc+']+','g'))||[],text.match(new RegExp('['+abc+capitals+']+','g'))||[],countSymbols(text)]
 }
 function position(id){
- if(id<15)return {id,col:id-1,row:-1,finger:7,left:false,x:id-1-(split?0:.5),reach:2.4+(id===6?.85:0)}
+ if(id<15){
+  const finger=[1,1,2,3,4,4,7,7,8,9,10,10,10][id]
+  return {id,col:id-1,row:-1,finger,left:finger<=4,x:id-1-(split?0:.5),reach:2.4+([5,6].includes(id)?.85:0)}
+ }
  const row=id<29?0:id<42?1:2,col=id-[15,29,42][row]
  const finger=[1,2,3,4,4,7,7,8,9,10,10,10][col]
  const reach=[1,0,1.35][row]+({1:.65,2:.22,9:.22,10:.65}[finger]||0)
@@ -104,7 +144,7 @@ function tripleCost(a,b,c){
  if(a.left===b.left&&(x-y)*(y-z)<0)cost+=.2+([x,y,z].some(f=>f===4||f===7)?0:1.3)
  return cost
 }
-function analyze(layout,[freq,pairs,skips,upper,triples,quads,words,originals]){
+function analyze(layout,[freq,pairs,skips,upper,triples,quads,words,originals,nonletters]){
  const uphill=Number($('uphill').value)
  const directions=[[0,0,0],[0,0,0]]
  const paths={2:{all:0,flat:0,down:0},3:{all:0,flat:0,down:0},4:{all:0,flat:0,down:0}}
@@ -224,7 +264,6 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words,originals]){
  const presses=n+shift[1]+shift[10],work={}
  const penalty=20*(left/n-.5)**2+
   (1.2*startOut+30*deficit(inward,outward,.55)+240*deficit(startIn,startOut,.62))/n
- for(const f of [1,2,3,4,7,8,9,10])work[f]=((load[f]||0)+(shift[f]||0))/presses
  const costs=[0,0,0]
  for(const hand of [[4,3,2,1],[7,8,9,10]]){
   const [a,b,c,d]=hand.map(f=>(load[f]||0)/n),little=d+shift[hand[3]]/n
@@ -258,10 +297,13 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words,originals]){
   ;[used,multiple]=words[id]
  }
  const total=k=>sum(letters.map(c=>chars[c][k]))
+ const extra=symbolCost(id,nonletters,chars,load,shift,uphill)
+ const fingerPresses=n+extra.punctuation+shift[1]+shift[10]
+ for(const f of [1,2,3,4,7,8,9,10])work[f]=((load[f]||0)+(shift[f]||0))/fingerPresses
  const previous=total('effort')/1000
  for(const c of letters)chars[c].effort+=1000*chars[c].adjust/n
  for(const c of free)delete chars[c.toUpperCase()]
- return {layout,chars,previous,paths,directions,profiles,used,multiple,words:n-trans,broken,middle,full,flips,repeats,altLetters:total('altLetters'),load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
+ return {...extra,layout,chars,previous,paths,directions,profiles,used,multiple,words:n-trans,broken,middle,full,flips,repeats,altLetters:total('altLetters'),load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000+extra.cost/n,same:total('same'),jump:total('jump'),alt:total('alt')+extra.symbolAlt,home,left}
 }
 function compute(){
  stats=$('corpus').value==='custom'?count($('input').value):corpora[$('corpus').value]
@@ -311,7 +353,8 @@ function compute(){
   }
  }
  $('table').insertRow().innerHTML='<td>Зусилля за моделлю 2а15</td>'+columns.map(([,d])=>'<td>'+fmt(d.previous,3)+'</td>').join('')
- for(const [key,label] of [['flips','Зміни шару між літерами'],['repeats','Зміна шару на тій самій клавіші'],['full','Трійки всередину без зміни шару'],['broken','Трійки всередину зі зміною шару'],['middle','З них із двома змінами шару']]){
+ $('table').insertRow().innerHTML='<td>Внесок знаків і пробілів</td>'+columns.map(([,d])=>'<td>'+fmt(d.cost/d.n,3)+'</td>').join('')
+ for(const [key,label] of [['spaces','Space'],['punctuation','Розділові знаки'],['symbolShift','Shift для знаків'],['flips','Зміни шару між літерами'],['repeats','Зміна шару на тій самій клавіші'],['full','Трійки всередину без зміни шару'],['broken','Трійки всередину зі зміною шару'],['middle','З них із двома змінами шару']]){
   $('table').insertRow().innerHTML='<td>'+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d[key])+'</td>').join('')
  }
  for(const [i,label] of ['1 > 2 > 3 > 4','1 > 2 ≈ 3 > 4','1 ≈ 2 > 3 ≈ 4'].entries()){
@@ -393,11 +436,12 @@ function draw(){
  const peak=d=>mode==='fingers'?100*Math.max(...Object.values(d.work)):
   100*Math.max(...Object.values(d.layout).map(key=>sum([...new Set(key.slice(0,2))].map(c=>d.chars[c]?.heat||0))))/d.n
  const max=percent?Math.max(...data.map(peak)):0
- const top=data.some(d=>[6,7,9].some(i=>d.layout[i]))
+ const top=data.some(d=>Object.keys(d.layout).some(i=>+i<15))
+ const offset=data.some(d=>d.layout[0])?100:0
  const gap=split?105:0
  const xFor=id=>{
   const row=position(+id).row,col=+id<15?id-1:id-[15,29,42][row]
-  return col*100+(split?(col>=5?gap:0):[0,0,25,75][row+1])
+  return offset+col*100+(split?(col>=5?gap:0):[0,0,25,75][row+1])
  }
  const width=100+Math.max(...data.flatMap(d=>Object.keys(d.layout).map(xFor)))
  function render(d,name,board,info,title){

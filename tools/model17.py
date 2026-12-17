@@ -2,6 +2,7 @@ import sys, random, math
 from pathlib import Path
 from collections import Counter
 import numpy as np
+import punctuation as punct
 import optimize as o, search16 as prev, rolls
 
 def layout(g):
@@ -13,6 +14,47 @@ def layout(g):
         keys[i].update(primary=ord(s[0]),shift=ord(s[0].upper()),altGr=ord(a) if a else -1,shiftAltGr=ord(a.upper()) if a else -1)
     assert len(o.mapping(l))==33 and len(o.duplicates(l))==6
     return l
+
+def sample(*files):
+    return punct.Sample('\n'.join((o.ROOT/'testing'/f).read_text(encoding='utf8')
+                                  for f in files), o.UA)
+
+
+def symbol_cost(layout, words, ids, lookup, stats):
+    hits, edges = getattr(words, 'marks', ({}, {}))
+    positions = punct.positions(layout)
+    stats['spaces'] = hits.get(' ', 0)
+    fixed = .25 * stats['spaces']
+    matrix = np.zeros((len(ids), len(ids)))
+    for c, count in hits.items():
+        if c == ' ':
+            continue
+        key, shift, alt = positions[c]
+        stats['punctuation'] += count
+        stats['symbolShift'] += shift * count
+        stats['symbolAlt'] += alt * count
+        fixed += count * (1 + o.geometry(key)[3] + shift + 4*alt)
+
+    def transition(i, j):
+        r, x, f, _ = o.geometry(i)
+        s, y, g, _ = o.geometry(j)
+        if (f <= 4) != (g <= 4):
+            return 0.
+        cost = .45 + 2*(abs(r-s) >= 2)
+        if f == g:
+            return cost + (9 + 2*math.hypot(x-y, r-s) if i != j else 0)
+        return cost + .60 * (min(f, 11-f) > min(g, 11-g)) + .60 * max(0, r-s)
+
+    for (a,b), count in edges.items():
+        if a in lookup:
+            matrix[lookup[a]] += count*np.array([transition(i, positions[b][0]) for i in ids])
+        elif b in lookup:
+            matrix[lookup[b]] += count*np.array([transition(positions[a][0], i) for i in ids])
+        else:
+            fixed += count*transition(positions[a][0], positions[b][0])
+    stats['symbolCost'] = fixed + matrix.trace()
+    return fixed, matrix
+
 
 def extra(l,words):
     m=o.mapping(l)
@@ -56,18 +98,20 @@ def extra(l,words):
         for p in zip(seq,seq[1:],seq[2:]):triples[p]+=v
         stats['hardwords']+=v*any(hard[u,z] for u,z in zip(seq,seq[1:]))
     total=sum(map(len,words))
-    a1,a2=np.array(list(pairs)).T.copy()
-    a3,a4,a5=np.array(list(triples)).T.copy()
+    a1,a2=np.array(list(pairs), dtype=int).reshape(-1,2).T.copy()
+    a3,a4,a5=np.array(list(triples), dtype=int).reshape(-1,3).T.copy()
     v=np.array(list(pairs.values()),float);u=np.array(list(triples.values()),float)
-    for name,mask in dict(ls=ls,hs=hs,fs=fs,sf=sf,reach=reach).items():stats[name]=100*(v@mask[a1,a2])/v.sum()
-    for name,mask in dict(weak=weak,mixed=mixed,twice=twice,turn=turn).items():stats[name]=100*(u@mask[a3,a4,a5])/u.sum()
+    for name,mask in dict(ls=ls,hs=hs,fs=fs,sf=sf,reach=reach).items():stats[name]=100*(v@mask[a1,a2])/max(1,v.sum())
+    for name,mask in dict(weak=weak,mixed=mixed,twice=twice,turn=turn).items():stats[name]=100*(u@mask[a3,a4,a5])/max(1,u.sum())
     thumb=.25*stats['held']+1.5*stats['upper']
+    fixed, matrix = symbol_cost(l, words, ids, lookup, stats)
+    rows = np.arange(n)
     def calc(q):
-        return (thumb+v@b[q[a1],q[a2]]+u@t[q[a3],q[a4],q[a5]])/total
+        return (fixed+matrix[rows,q].sum()+thumb+v@b[q[a1],q[a2]]+u@t[q[a3],q[a4],q[a5]])/total
     return calc,stats
 
 def train():
-    return o.corpus('test.text.txt')+o.corpus('test.text.modern.txt')
+    return sample('test.text.txt','test.text.modern.txt')
 
 def search(seed,g,words):
     score=prev.engine(g,words)

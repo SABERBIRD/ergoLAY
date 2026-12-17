@@ -185,10 +185,14 @@ with sync_playwright() as p:
     tab.evaluate("location.hash='ua-2a17'")
     tab.set_content((root/'index.html').read_text())
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a17'
-    assert abs(tab.evaluate('last.effort')-1.2674764429)<1e-8
-    custom=tab.evaluate("analyze(layouts['2a17'],count('Ній Яф')).effort")
+    assert abs(tab.evaluate('last.effort')-1.4968453457)<1e-8
+    sample = """Ній Яф, п’ять! "Тут?" п'ять. «Це»"""
+    result=tab.evaluate("t=>analyze(layouts['2a17'],count(t))",sample)
+    assert result['spaces']==5 and result['punctuation']==10 and result['symbolShift']==7
+    custom=result['effort']
+    from punctuation import Sample
     from model17 import evaluate
-    expected=evaluate('2a17',o.read(root/'layouts/ai/2a17/ergoLAY2a17.uk.ansi.txt'),['Ній','Яф'])['score']
+    expected=evaluate('2a17',o.read(root/'layouts/ai/2a17/ergoLAY2a17.uk.ansi.txt'),Sample(sample,o.UA))['score']
     assert abs(custom-expected)<1e-8
     assert not errors,errors
     browser.close()

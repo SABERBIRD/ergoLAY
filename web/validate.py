@@ -9,7 +9,7 @@ import rolls, model17
 scores=json.loads(Path('/tmp/ergoscores.json').read_text())
 sources=runpy.run_path(str(root/'tools/generate-preview.py'))['sources']
 for key,file in [('base','test.text.txt'),('modern','test.text.modern.txt'),('ud','ud-ukrainian-iu/corpus.txt')]:
-    words=o.corpus(file)
+    words=model17.sample(file)
     counts=Counter(w.lower() for w in words)
     for name,path in sources():
         layout=o.read(path)

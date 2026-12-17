@@ -95,7 +95,7 @@ def mapping(layout):
 # Distances and relative effort for each physical position, including extra
 # right pinky keys in the standard Ukrainian layout.
 def geometry(i):
-    if 1 <= i <= 10:
+    if 0 <= i <= 12:
         # Layouts 3 and 4 use number keys 6 and 7 for letters.
         return -1, i - 1.5, K[i]["finger"], 2.4 + (.85 if i in (5, 6) else 0)
     row = next(r for r, start in enumerate(ROWS) if start <= i < start + 12)

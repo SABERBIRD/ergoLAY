@@ -1,5 +1,7 @@
-"""Reproduce the final local search for 2a17 and export KLC and KLA files."""
+"""Run a training-only search around the 2a17 starting point."""
+import argparse
 import json
+from pathlib import Path
 from itertools import combinations
 import numpy as np
 import model17 as m
@@ -25,7 +27,6 @@ def transitions(words):
 def finalists():
     words = m.train()
     training = transitions(words)
-    ud = transitions(o.corpus('ud-ukrainian-iu/corpus.txt'))
     fingers = np.array([o.geometry(i)[2] for i in o.MOVABLE])
     moves = [(0, 0), *combinations(OUTER, 2)]
     seen = set()
@@ -40,7 +41,7 @@ def finalists():
             seen.add(g)
             f = fingers[np.argsort(q)]
             same = f[:, None] == f
-            if (training * same).sum() > .026 or (ud * same).sum() > .025:
+            if (training * same).sum() > .025:
                 continue
             stats = m.evaluate('2a17', m.layout(g), words)
             if stats['p3'] >= 780 and stats['h3'] >= 275 and stats['p4'] >= 50:
@@ -48,9 +49,14 @@ def finalists():
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, help='Optional export prefix, e.g. /tmp/2a17/ergoLAY2a17')
+    output = parser.parse_args().output
     score, groups = min(finalists())
     print(score, *groups)
+    if output is None:
+        raise SystemExit(0)
+    output.parent.mkdir(parents=True, exist_ok=True)
     layout = m.layout(groups)
-    output = o.ROOT / 'layouts/ai/2a17/ergoLAY2a17'
     output.with_suffix('.uk.ansi.txt').write_text(json.dumps(layout, indent=4) + '\n')
     o.export_klc(layout, output)

@@ -7,14 +7,17 @@ web=Path(__file__).resolve().parent
 root=web.parent
 sys.path.insert(0,str(root/"tools"))
 from layers import hold
+import punctuation
 sources=runpy.run_path(str(root/'tools/generate-preview.py'))['sources']
 abc='абвгґдеєжзиіїйклмнопрстуфхцчшщьюя'
 layouts={}
+symbols={}
 for name,p in sources():
     keys=json.loads(p.read_text(encoding='utf-8-sig'))['keys']
+    symbols[name]=punctuation.positions({'keys':keys})
     def symbol(k,layer):
         n=k.get(layer,-1)
-        return chr(n) if n>=32 and (chr(n).isalpha() or chr(n) in '.,?') else ''
+        return chr(n) if n>=32 and (chr(n).isalpha() or punctuation.ALIASES.get(chr(n),chr(n)) in punctuation.MARKS) else ''
     layout={k['id']:[symbol(k,x) for x in ('primary','altGr','shift')] for k in keys}
     assert sorted(c for v in layout.values() for c in set(v[:2]) if c in abc and c)==sorted(abc)
     layouts[name]={i:v for i,v in layout.items() if any(v)}
@@ -55,6 +58,7 @@ for name,path in [('ud','ud-ukrainian-iu/corpus.txt'),('modern','test.text.moder
                         group[word[i:i+k]]+=times
             summaries[alt,free]=[used,multiple,*extra,caps]
         details[version]=summaries[alt,free]
-data=json.dumps([abc,layouts,corpora],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+    corpora[name].extend([None,punctuation.counts(text,abc)])
+data=json.dumps([abc,layouts,corpora,symbols,punctuation.MARKS,punctuation.ALIASES],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
 html=(web/'template.html').read_text().replace('/*STYLE*/',(web/'style.css').read_text()).replace('/*DATA*/',data).replace('/*APP*/',(web/'app.js').read_text())
 (root/'index.html').write_text(html,encoding='utf8')

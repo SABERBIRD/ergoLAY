@@ -11,8 +11,13 @@ ANSI = [
     [*range(13), (None, 2)],
     [(None, 1.5), *range(15, 27), (27, 1.5)],
     [(None, 1.75), *range(29, 40), (None, 2.25)],
-    [(None, 2.25), *range(42, 52), (None, 2.75)],
+    [(41, 2.25), *range(42, 52), (52, 2.75)],
+    [(i, 6.25 if i == 56 else 1.25) for i in range(53, 61)],
 ]
+
+
+LABELS = {41: 'Shift', 52: 'Shift', 56: 'Space', 57: 'AltGr'}
+PUNCT = ".,?!'’ʼ‘«»“”„\""
 
 
 def marks(key):
@@ -20,16 +25,16 @@ def marks(key):
         value = key.get(layer, -1)
         return chr(value) if value >= 32 else ''
     base, alt, shift = map(char, ('primary', 'altGr', 'shift'))
-    return (base if base.isalpha() or base in '.,?' else '',
-            alt if alt.isalpha() else '', shift if shift in '.,?' else '')
+    return (base if base.isalpha() or base in PUNCT else '',
+            alt if alt.isalpha() else '', shift if shift in PUNCT else '')
 
 
 def diagram(path, name):
     keys = {k['id']: marks(k) for k in json.loads(path.read_text(encoding='utf-8-sig'))['keys']}
     symbols = {i: v for i, v in keys.items() if any(v)}
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1180" viewBox="0 0 1560 1180">',
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1280" viewBox="0 0 1560 1280">',
            f'<title>{"" if name=="ЙЦУКЕН" else "ergoLAY "}{escape(name)} — ANSI та Ortho Split</title>',
-           '<rect width="1560" height="1180" rx="26" fill="#111d2e"/>']
+           '<rect width="1560" height="1280" rx="26" fill="#111d2e"/>']
 
     def text(x, y, t, size, color, weight='normal', anchor='start'):
         out.append(f'<text x="{x}" y="{y}" font-family="DejaVu Sans, sans-serif" '
@@ -48,7 +53,7 @@ def diagram(path, name):
     for x, label, color in legend:
         out.append(f'<circle cx="{x}" cy="54" r="6" fill="{color}"/>')
         text(x+19, 62, label, 23, color)
-    for title, y, start in [('ANSI', 122, 116), ('ORTHO SPLIT', 591, 211)]:
+    for title, y, start in [('ANSI', 122, 116), ('ORTHO SPLIT', 691, 211)]:
         text(36, y, title, 20, DIM, 'bold')
         out.append(f'<path d="M{start} {y-7} H1525" stroke="#304156" stroke-width="2"/>')
 
@@ -58,8 +63,11 @@ def diagram(path, name):
         base, alt, shift = keys.get(i, ('', '', ''))
         if i in symbols:
             drawn[i] += 1
-        bg = '#214451' if alt else '#2c405a' if base.isalpha() else '#1c2c41'
+        bg = '#214451' if alt and alt != base else '#2c405a' if base.isalpha() else '#1c2c41'
         out.append(f'<rect x="{x}" y="{y}" width="{width}" height="90" rx="13" fill="{bg}"/>')
+        if i in LABELS:
+            color = MINT if i == 57 else '#c1cfdf'
+            text(x+width/2, y+54, LABELS[i], 22 if width==90 else 24, color, anchor='middle')
         if base.isalpha():
             text(x+15, y+63, base, 44, WHITE)
         elif base:
@@ -84,9 +92,9 @@ def diagram(path, name):
     out.append('</g>')
 
     # Extra outer columns keep the right bracket key in early layouts.
-    wide = 26 in symbols
+    wide = 26 in symbols or 12 in symbols
     rows = [list(range(12)), [None, *range(15, 26)],
-            [None, *range(29, 40)], [None, *range(42, 52), None]]
+            [None, *range(29, 40)], [41, *range(42, 52), 52]]
     out.append('<g id="split">')
     for r, row in enumerate(rows):
         if wide:
@@ -94,9 +102,14 @@ def diagram(path, name):
         for col, i in enumerate(row):
             right = col >= len(row)//2
             x = (35 if wide else 125) + 100*col + (100 if wide else 120)*right
-            keycap(i, x, 615+r*100)
-    for x in ([435,535,635,835,935,1035] if wide else [425,525,625,845,945,1045]):
-        keycap(None, x, 1015)
+            keycap(i, x, 715+r*100)
+    # Three outer keys aligned to the grid. Move each thumb group 0.5U inward.
+    left, right = (435, 835) if wide else (425, 845)
+    for x in (left-300, left-200, left-100, right+300, right+400, right+500):
+        keycap(None, x, 1115)
+    for j in range(3):
+        keycap(56 if j==2 else None, left+50+100*j, 1115)
+        keycap(57 if j==0 else None, right-50+100*j, 1115)
     assert drawn == Counter(symbols.keys()), (path, drawn)
     out.extend(['</g>', '</svg>'])
     return '\n'.join(out)+'\n'
