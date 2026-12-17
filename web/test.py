@@ -192,7 +192,7 @@ with sync_playwright() as p:
     custom=result['effort']
     from punctuation import Sample
     from model17 import evaluate
-    expected=evaluate('2a17',o.read(root/'layouts/ai/2a17/ergoLAY2a17.uk.ansi.txt'),Sample(sample,o.UA))['score']
+    expected=evaluate('2a17',o.read(root/'layouts/2a17/ergoLAY2a17.uk.ansi.txt'),Sample(sample,o.UA))['score']
     assert abs(custom-expected)<1e-8
     tab=browser.new_page()
     tab.on('pageerror',lambda e:errors.append(str(e)))

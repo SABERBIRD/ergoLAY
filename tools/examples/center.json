@@ -1,0 +1,5 @@
+{
+  "label": "English punctuation example",
+  "primary": ["", "qwer.,uiop", "asdfghjkln", "zxcv? mtyb"],
+  "shift": ["", "    \"’", "", "    !"]
+}

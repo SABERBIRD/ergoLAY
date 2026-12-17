@@ -13,8 +13,8 @@ import numpy as np
 from layers import hold
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'layouts/ai/2a11/ergoLAY2a11'
-OUT = ROOT / 'layouts/ai/2a13/ergoLAY2a13'
+SRC = ROOT / 'layouts/2a11/ergoLAY2a11'
+OUT = ROOT / 'layouts/2a13/ergoLAY2a13'
 ROWS = [15, 29, 42]
 IDS = [start + col for start in ROWS for col in range(10)]
 LAYERS = ['primary', 'shift', 'altGr', 'shiftAltGr']
@@ -75,7 +75,7 @@ def corpus(name):
 def duplicates(layout):
     return {chr(k['primary']) for k in layout['keys']
             if k.get('primary',-1)>0 and k['primary']==k.get('altGr')
-            and chr(k['primary']) in UA}
+            and chr(k['primary']) in layout.get('alphabet', UA)}
 
 
 def mapping(layout):
@@ -84,7 +84,7 @@ def mapping(layout):
     for k in layout['keys']:
         for layer in ['primary', 'altGr']:
             if k.get(layer, -1) > 0 and (c := chr(k[layer])) in alphabet:
-                if layer == 'altGr' and k['primary'] == k[layer]:
+                if layer == 'altGr' and k.get('primary') == k[layer]:
                     continue
                 assert c not in result
                 result[c] = k['id'], layer == 'altGr'
@@ -399,7 +399,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('version', choices=['2a13', '2a14', '2a15', '2a16'], nargs='?', default='2a13')
     version = parser.parse_args().version
-    output_path = ROOT / 'layouts/ai' / version / f'ergoLAY{version}'
+    output_path = ROOT / 'layouts' / version / f'ergoLAY{version}'
     train = corpus('test.text.txt') + corpus('test.text.modern.txt')
     output_path.parent.mkdir(exist_ok=True)
     result = selected_layout(extras=True, version=version)

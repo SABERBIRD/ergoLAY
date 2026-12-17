@@ -36,6 +36,10 @@ def diagram(path, name):
            f'<title>{"" if name=="ЙЦУКЕН" else "ergoLAY "}{escape(name)} — ANSI та Ortho Split</title>',
            '<rect width="1560" height="1280" rx="26" fill="#111d2e"/>']
 
+    if name != 'ЙЦУКЕН':
+        license_text = (ROOT / 'LICENSE').read_text(encoding='utf8').strip()
+        out.insert(2, f'<metadata>{escape(license_text)}</metadata>')
+
     def text(x, y, t, size, color, weight='normal', anchor='start'):
         out.append(f'<text x="{x}" y="{y}" font-family="DejaVu Sans, sans-serif" '
                    f'font-size="{size}" fill="{color}" font-weight="{weight}" '
@@ -116,7 +120,7 @@ def diagram(path, name):
 
 
 def sources():
-    paths = (ROOT/'layouts').glob('*/*/*.uk.ansi.txt')
+    paths = (ROOT/'layouts').glob('*/*.uk.ansi.txt')
     layouts = {p.parent.name: p for p in paths}
     def order(name):
         prefix = name[:2] if not name.isdecimal() else ''

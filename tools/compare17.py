@@ -20,21 +20,25 @@ def compare(layouts,words):
         row['gain_pct']=100*(1-row['score']/base)
         yield row
 
-if __name__=='__main__':
-    text=Path(sys.argv[1]).read_text(encoding='utf8')
-    sentences=dict.fromkeys(line[9:].strip() for line in text.splitlines() if line.startswith('# text = '))
-    en=Sample('\n'.join(sentences),string.ascii_lowercase)
+def english_layouts():
     standard = [(1,'1','!'),(39,"'",'"'),(49,',','<'),(50,'.','>'),(51,'/','?')]
     dvorak = [(1,'1','!'),(15,"'",'"'),(16,',','<'),(17,'.','>'),(25,'/','?')]
-    layouts={
+    return {
         'QWERTY':english(['qwertyuiop','asdfghjkl','zxcvbnm'],standard),
         'Dvorak':english(['---pyfgcrl','aoeuidhtns','-qjkxbmwvz'],dvorak),
         'Colemak':english(['qwfpgjluy-','arstdhneio','zxcvbkm'],standard),
     }
+
+if __name__=='__main__':
+    text=Path(sys.argv[1]).read_text(encoding='utf8')
+    sentences=dict.fromkeys(line[9:].strip() for line in text.splitlines() if line.startswith('# text = '))
+    en=Sample('\n'.join(sentences),string.ascii_lowercase)
+    layouts=english_layouts()
     uk={name:o.read(o.ROOT/path) for name,path in [
         ('ЙЦУКЕН','testing/ytsuken.uk.ansi.txt'),
-        ('1ґ4','layouts/no-ai/1g4/ergoLAY1g4.uk.ansi.txt'),
-        ('2а17','layouts/ai/2a17/ergoLAY2a17.uk.ansi.txt')]}
+        ('1ґ4','layouts/1g4/ergoLAY1g4.uk.ansi.txt'),
+        ('2а17','layouts/2a17/ergoLAY2a17.uk.ansi.txt'),
+        ('2а18','layouts/2a18/ergoLAY2a18.uk.ansi.txt')]}
     for row in [*compare(layouts,en),*compare(uk,sample('ud-ukrainian-iu/corpus.txt'))]:
         if row['name']=='QWERTY':
             writer=csv.DictWriter(sys.stdout,fieldnames=list(row))
