@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1180" viewBox="0 0 1560 1180">
+<title>ergoLAY 2a16 — ANSI та Ortho Split</title>
+<rect width="1560" height="1180" rx="26" fill="#111d2e"/>
+<text x="40" y="65" font-family="DejaVu Sans, sans-serif" font-size="35" fill="#f4f7fc" font-weight="bold" text-anchor="start">ergoLAY</text>
+<text x="227" y="65" font-family="DejaVu Sans, sans-serif" font-size="32" fill="#61748d" font-weight="normal" text-anchor="start">/</text>
+<text x="264" y="65" font-family="DejaVu Sans, sans-serif" font-size="34" fill="#67e3d1" font-weight="normal" text-anchor="start">2a16</text>
+<circle cx="1190" cy="54" r="6" fill="#f4f7fc"/>
+<text x="1209" y="62" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#f4f7fc" font-weight="normal" text-anchor="start">Основний</text>
+<circle cx="1410" cy="54" r="6" fill="#67e3d1"/>
+<text x="1429" y="62" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#67e3d1" font-weight="normal" text-anchor="start">AltGr</text>
+<text x="36" y="122" font-family="DejaVu Sans, sans-serif" font-size="20" fill="#97a9c1" font-weight="bold" text-anchor="start">ANSI</text>
+<path d="M116 115 H1525" stroke="#304156" stroke-width="2"/>
+<text x="36" y="591" font-family="DejaVu Sans, sans-serif" font-size="20" fill="#97a9c1" font-weight="bold" text-anchor="start">ORTHO SPLIT</text>
+<path d="M211 584 H1525" stroke="#304156" stroke-width="2"/>
+<g id="ansi">
+<rect x="35" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="135" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="235" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="335" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="435" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="535" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="635" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="735" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="835" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="935" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1035" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1135" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1235" y="145" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1335" y="145" width="190" height="90" rx="13" fill="#1c2c41"/>
+<rect x="35" y="245" width="140.0" height="90" rx="13" fill="#1c2c41"/>
+<rect x="185.0" y="245" width="90" height="90" rx="13" fill="#214451"/>
+<text x="200.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ж</text>
+<text x="263.0" y="278" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ж</text>
+<rect x="285.0" y="245" width="90" height="90" rx="13" fill="#214451"/>
+<text x="300.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ш</text>
+<text x="363.0" y="278" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">щ</text>
+<rect x="385.0" y="245" width="90" height="90" rx="13" fill="#214451"/>
+<text x="400.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">е</text>
+<text x="463.0" y="278" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">є</text>
+<rect x="485.0" y="245" width="90" height="90" rx="13" fill="#214451"/>
+<text x="500.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">б</text>
+<text x="563.0" y="278" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ь</text>
+<rect x="585.0" y="245" width="90" height="90" rx="13" fill="#1c2c41"/>
+<text x="630.0" y="305" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#c1cfdf" font-weight="normal" text-anchor="middle">.</text>
+<rect x="685.0" y="245" width="90" height="90" rx="13" fill="#1c2c41"/>
+<text x="730.0" y="305" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#c1cfdf" font-weight="normal" text-anchor="middle">,</text>
+<rect x="785.0" y="245" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="800.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">м</text>
+<rect x="885.0" y="245" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="900.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">у</text>
+<rect x="985.0" y="245" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1000.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">д</text>
+<rect x="1085.0" y="245" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1100.0" y="308" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">з</text>
+<rect x="1185.0" y="245" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1285.0" y="245" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1385.0" y="245" width="140.0" height="90" rx="13" fill="#1c2c41"/>
+<rect x="35" y="345" width="165.0" height="90" rx="13" fill="#1c2c41"/>
+<rect x="210.0" y="345" width="90" height="90" rx="13" fill="#214451"/>
+<text x="225.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">к</text>
+<text x="288.0" y="378" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">к</text>
+<rect x="310.0" y="345" width="90" height="90" rx="13" fill="#214451"/>
+<text x="325.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">а</text>
+<text x="388.0" y="378" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">а</text>
+<rect x="410.0" y="345" width="90" height="90" rx="13" fill="#214451"/>
+<text x="425.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">и</text>
+<text x="488.0" y="378" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">й</text>
+<rect x="510.0" y="345" width="90" height="90" rx="13" fill="#214451"/>
+<text x="525.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">і</text>
+<text x="588.0" y="378" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ї</text>
+<rect x="539.0" y="427" width="32" height="4" rx="2" fill="#a6bbd1"/>
+<rect x="610.0" y="345" width="90" height="90" rx="13" fill="#214451"/>
+<text x="625.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">р</text>
+<text x="688.0" y="378" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ф</text>
+<rect x="710.0" y="345" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="725.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">в</text>
+<rect x="810.0" y="345" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="825.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">н</text>
+<rect x="839.0" y="427" width="32" height="4" rx="2" fill="#a6bbd1"/>
+<rect x="910.0" y="345" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="925.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">о</text>
+<rect x="1010.0" y="345" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1025.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">т</text>
+<rect x="1110.0" y="345" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1125.0" y="408" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">с</text>
+<rect x="1210.0" y="345" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1310.0" y="345" width="215.0" height="90" rx="13" fill="#1c2c41"/>
+<rect x="35" y="445" width="215.0" height="90" rx="13" fill="#1c2c41"/>
+<rect x="260.0" y="445" width="90" height="90" rx="13" fill="#214451"/>
+<text x="275.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">х</text>
+<text x="338.0" y="478" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">х</text>
+<rect x="360.0" y="445" width="90" height="90" rx="13" fill="#214451"/>
+<text x="375.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ю</text>
+<text x="438.0" y="478" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ю</text>
+<rect x="460.0" y="445" width="90" height="90" rx="13" fill="#214451"/>
+<text x="475.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">г</text>
+<text x="538.0" y="478" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ґ</text>
+<rect x="560.0" y="445" width="90" height="90" rx="13" fill="#214451"/>
+<text x="575.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">я</text>
+<text x="638.0" y="478" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">я</text>
+<rect x="660.0" y="445" width="90" height="90" rx="13" fill="#1c2c41"/>
+<text x="705.0" y="505" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#c1cfdf" font-weight="normal" text-anchor="middle">?</text>
+<rect x="760.0" y="445" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="860.0" y="445" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="875.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">л</text>
+<rect x="960.0" y="445" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="975.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ц</text>
+<rect x="1060.0" y="445" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1075.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">п</text>
+<rect x="1160.0" y="445" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1175.0" y="508" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ч</text>
+<rect x="1260.0" y="445" width="265.0" height="90" rx="13" fill="#1c2c41"/>
+</g>
+<g id="split">
+<rect x="125" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="225" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="325" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="425" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="525" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="625" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="845" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="945" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1045" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1145" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1245" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1345" y="615" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="125" y="715" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="225" y="715" width="90" height="90" rx="13" fill="#214451"/>
+<text x="240" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ж</text>
+<text x="303" y="748" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ж</text>
+<rect x="325" y="715" width="90" height="90" rx="13" fill="#214451"/>
+<text x="340" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ш</text>
+<text x="403" y="748" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">щ</text>
+<rect x="425" y="715" width="90" height="90" rx="13" fill="#214451"/>
+<text x="440" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">е</text>
+<text x="503" y="748" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">є</text>
+<rect x="525" y="715" width="90" height="90" rx="13" fill="#214451"/>
+<text x="540" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">б</text>
+<text x="603" y="748" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ь</text>
+<rect x="625" y="715" width="90" height="90" rx="13" fill="#1c2c41"/>
+<text x="670.0" y="775" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#c1cfdf" font-weight="normal" text-anchor="middle">.</text>
+<rect x="845" y="715" width="90" height="90" rx="13" fill="#1c2c41"/>
+<text x="890.0" y="775" font-family="DejaVu Sans, sans-serif" font-size="48" fill="#c1cfdf" font-weight="normal" text-anchor="middle">,</text>
+<rect x="945" y="715" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="960" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">м</text>
+<rect x="1045" y="715" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1060" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">у</text>
+<rect x="1145" y="715" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1160" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">д</text>
+<rect x="1245" y="715" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1260" y="778" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">з</text>
+<rect x="1345" y="715" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="125" y="815" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="225" y="815" width="90" height="90" rx="13" fill="#214451"/>
+<text x="240" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">к</text>
+<text x="303" y="848" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">к</text>
+<rect x="325" y="815" width="90" height="90" rx="13" fill="#214451"/>
+<text x="340" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">а</text>
+<text x="403" y="848" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">а</text>
+<rect x="425" y="815" width="90" height="90" rx="13" fill="#214451"/>
+<text x="440" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">и</text>
+<text x="503" y="848" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">й</text>
+<rect x="525" y="815" width="90" height="90" rx="13" fill="#214451"/>
+<text x="540" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">і</text>
+<text x="603" y="848" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ї</text>
+<rect x="554" y="897" width="32" height="4" rx="2" fill="#a6bbd1"/>
+<rect x="625" y="815" width="90" height="90" rx="13" fill="#214451"/>
+<text x="640" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">р</text>
+<text x="703" y="848" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ф</text>
+<rect x="845" y="815" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="860" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">в</text>
+<rect x="945" y="815" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="960" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">н</text>
+<rect x="974" y="897" width="32" height="4" rx="2" fill="#a6bbd1"/>
+<rect x="1045" y="815" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1060" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">о</text>
+<rect x="1145" y="815" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1160" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">т</text>
+<rect x="1245" y="815" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1260" y="878" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">с</text>
+<rect x="1345" y="815" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="125" y="915" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="225" y="915" width="90" height="90" rx="13" fill="#214451"/>
+<text x="240" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">х</text>
+<text x="303" y="948" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">х</text>
+<rect x="325" y="915" width="90" height="90" rx="13" fill="#214451"/>
+<text x="340" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ю</text>
+<text x="403" y="948" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ю</text>
+<rect x="425" y="915" width="90" height="90" rx="13" fill="#214451"/>
+<text x="440" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">г</text>
+<text x="503" y="948" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">ґ</text>
+<rect x="525" y="915" width="90" height="90" rx="13" fill="#214451"/>
+<text x="540" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">я</text>
+<text x="603" y="948" font-family="DejaVu Sans, sans-serif" font-size="29" fill="#67e3d1" font-weight="normal" text-anchor="end">я</text>
+<rect x="625" y="915" width="90" height="90" rx="13" fill="#1c2c41"/>
+<text x="670.0" y="975" font-family="DejaVu Sans, sans-serif" font-size="39" fill="#c1cfdf" font-weight="normal" text-anchor="middle">?</text>
+<rect x="845" y="915" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="945" y="915" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="960" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">л</text>
+<rect x="1045" y="915" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1060" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ц</text>
+<rect x="1145" y="915" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1160" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">п</text>
+<rect x="1245" y="915" width="90" height="90" rx="13" fill="#2c405a"/>
+<text x="1260" y="978" font-family="DejaVu Sans, sans-serif" font-size="44" fill="#f4f7fc" font-weight="normal" text-anchor="start">ч</text>
+<rect x="1345" y="915" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="425" y="1015" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="525" y="1015" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="625" y="1015" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="845" y="1015" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="945" y="1015" width="90" height="90" rx="13" fill="#1c2c41"/>
+<rect x="1045" y="1015" width="90" height="90" rx="13" fill="#1c2c41"/>
+</g>
+</svg>

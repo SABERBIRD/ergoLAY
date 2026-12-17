@@ -215,3 +215,11 @@
 ![ergoLAY 2a15 — ANSI та Ortho Split](layouts/ai/2a15/ergoLAY2a15.svg)
 
 [Файли розкладки →](layouts/ai/2a15) · [Порівняти 2а14 та 2а15 →](https://saberbird.github.io/ergoLAY/#2a15)
+
+## 2a16
+
+О повернулася на правий середній палець. Р і Ф ділять одну клавішу. Ж, К, А, Х, Ю та Я однаково працюють із AltGr і без нього, тому можна почати рух із затиснутим AltGr ще до першої альтернативної літери.
+
+![ergoLAY 2a16 — ANSI та Ortho Split](layouts/ai/2a16/ergoLAY2a16.svg)
+
+[Файли 2а16 →](layouts/ai/2a16) · [Порівняти з 1ґ4 →](https://saberbird.github.io/ergoLAY/#1g4-2a16) · [Напрями й ваги →](testing.md#2a16)

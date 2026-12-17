@@ -54,26 +54,79 @@ function position(id){
 function roll(a,b){
  return a.left!==b.left?0:Math.sign((b.finger-a.finger)*(a.left?1:-1))
 }
+// Uppercase here marks a duplicate held with AltGr, independently of Shift.
+function encodeHold(word,chars){
+ const seq=Array.from(word,c=>chars[c])
+ const held=seq.map(c=>!!c?.layer)
+ for(let i=1;i<seq.length;i++)if(seq[i]?.free&&held[i-1])held[i]=true
+ for(let i=seq.length-2;i>=0;i--)if(seq[i]?.free&&held[i+1])held[i]=true
+ return Array.from(word,(c,i)=>held[i]&&seq[i]?.free?c.toUpperCase():c).join('')
+}
+function pathCost(seq,changes,totals,num){
+ const n=seq.length
+ let dist=0,up=0,leaps=0,repeats=0,inside=true,outside=true
+ for(let i=1;i<n;i++){
+  const a=seq[i-1],b=seq[i]
+  if(a.left!==b.left)return
+  const dy=b.row-a.row
+  dist+=Math.abs(dy)
+  up+=Math.max(0,-dy)
+  if(Math.abs(dy)===2)leaps++
+  if(a.id!==b.id&&a.finger===b.finger)repeats++
+  if(roll(a,b)!==1)inside=false
+  if(roll(a,b)!==-1)outside=false
+ }
+ const zig=up>0&&up<dist
+ let cost=.18*zig+.35*leaps+1.5*Math.max(0,repeats-1)**2+.2*outside*dist-(n===2?.30:0)
+ if(inside&&!changes){
+  const t=totals[n]
+  t.all+=num
+  if(!dist)t.flat+=num
+  if(!up)t.down+=num
+  cost-=[0,0,.35,12,18][n]*.8**dist*.76**up*.6**Number(zig)*.4**leaps
+ }
+ seq[n-1].adjust+=num*cost
+}
 function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
  const uphill=Number($('uphill').value)
  const directions=[[0,0,0],[0,0,0]]
+ const paths={2:{all:0,flat:0,down:0},3:{all:0,flat:0,down:0},4:{all:0,flat:0,down:0}}
  let broken=0,middle=0,full=0,flips=0,repeats=0
  const n=sum(Object.values(freq)),trans=sum(Object.values(pairs)),chars={},load={}
  const shift={1:0,10:0}
  let left=0,home=0,inward=0,outward=0,startIn=0,startOut=0
  for(const [id,key] of Object.entries(layout)){
   for(const [layer,c] of key.slice(0,2).entries()){
-   if(!c||!abc.includes(c))continue
+   if(!c||!abc.includes(c)||(layer&&key[0]===c))continue
    const p=position(+id),hits=freq[c]||0
-   chars[c]={...p,layer,altLetters:hits*layer,heat:hits,same:0,jump:0,alt:hits*layer,effort:hits*(p.reach+4*layer)}
+   chars[c]={...p,free:key[0]===key[1],adjust:0,layer,altLetters:hits*layer,heat:hits,same:0,jump:0,alt:hits*layer,effort:hits*(p.reach+4*layer)}
    add(load,p.finger,hits)
    add(shift,p.left?10:1,upper[c]||0)
    if(p.left)left+=hits
    if(p.row===1)home+=hits
   }
  }
+ const id=Object.keys(layouts).find(k=>layouts[k]===layout)
+ const free=letters.filter(c=>chars[c].free)
+ if(free.length){
+  let encoded
+  if(Array.isArray(words)){
+   encoded=[{},{},{},{}]
+   words=words.map(w=>encodeHold(w,chars))
+   for(const word of words)for(let i=0;i<word.length;i++){
+    for(let k=1;k<=4&&k+i<=word.length;k++)add(encoded[k-1],word.slice(i,i+k))
+   }
+  }else encoded=words[id].slice(2)
+  const [heldFreq,heldPairs,heldTriples,heldQuads]=encoded
+  pairs=heldPairs;triples=heldTriples;quads=heldQuads
+  for(const c of free){
+   const held=heldFreq[c.toUpperCase()]||0
+   chars[c.toUpperCase()]={...chars[c],heat:0,layer:1,alt:held,effort:2*held}
+  }
+ }
  for(const [ab,num] of Object.entries(pairs)){
   const a=chars[ab[0]],b=chars[ab[1]],dy=Math.abs(a.row-b.row)
+  pathCost([a,b],a.layer!==b.layer,paths,num)
   if(a.layer&&b.layer){b.alt-=num;b.effort-=2*num}
   if(a.layer!==b.layer){
    flips+=num
@@ -109,6 +162,7 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
    const x=roll(a,b),y=roll(b,c),z=d?roll(c,d):0
    const run=runs[gram.length]
    const changes=Number(a.layer!==b.layer)+Number(b.layer!==c.layer)+Number(!!d&&c.layer!==d.layer)
+   pathCost(d?[a,b,c,d]:[a,b,c],changes,paths,num)
    run.total+=num
    if(d&&a.finger===d.finger&&a.id!==d.id)d.effort+=.45*num
    if(x&&y&&(!d||z)){
@@ -140,6 +194,10 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
    }
   }
  }
+ for(const c of free){
+  const held=chars[c.toUpperCase()]
+  for(const k of ['alt','effort','adjust','same','jump'])chars[c][k]+=held[k]
+ }
  const deficit=(a,b,t)=>Math.max(0,t*(a+b)-a)**2/Math.max(1,a+b)
  const presses=n+shift[1]+shift[10],work={}
  const penalty=20*(left/n-.5)**2+
@@ -157,7 +215,7 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
   costs[2]+=pair(a,b,.1625)+pair(c,little,.0875)+gap(Math.min(a,b),Math.max(c,little))
  }
  const scales=[1.30092,1.30150,1.28191]
- const common=sum(Object.values(chars).map(c=>c.effort))/n+penalty
+ const common=sum(letters.map(c=>chars[c].effort))/n+penalty
  const profiles=costs.map((v,i)=>(common+v)/scales[i])
  const worst=profiles.indexOf(Math.max(...profiles))
  const weights=scales.map((v,i)=>(.7/3+.3*(i===worst))/v)
@@ -175,11 +233,13 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
    if(starts>1)multiple++
   }
  }else{
-  const id=Object.keys(layouts).find(k=>layouts[k]===layout)
   ;[used,multiple]=words[id]
  }
  const total=k=>sum(letters.map(c=>chars[c][k]))
- return {layout,chars,directions,profiles,used,multiple,words:n-trans,broken,middle,full,flips,repeats,altLetters:total('altLetters'),load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
+ const previous=total('effort')/1000
+ for(const c of letters)chars[c].effort+=1000*chars[c].adjust/n
+ for(const c of free)delete chars[c.toUpperCase()]
+ return {layout,chars,previous,paths,directions,profiles,used,multiple,words:n-trans,broken,middle,full,flips,repeats,altLetters:total('altLetters'),load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
 }
 function compute(){
  stats=$('corpus').value==='custom'?count($('input').value):corpora[$('corpus').value]
@@ -222,11 +282,18 @@ function compute(){
  }).join('')
  $('table').innerHTML='<tr><th>Показник</th>'+columns.map(([label])=>'<th>'+label+'</th>').join('')+'</tr>'+rows.map(([k,t])=>
   '<tr><td>'+t+'</td>'+columns.map(([,d])=>'<td>'+(k==='effort'?val(d,k):k==='alt'?fmt(100*d.alt/d.words,2)+' / 100 слів':rate(d,k))+'</td>').join('')+'</tr>').join('')
+ $('rollTable').innerHTML='<tr><th>Усередину</th>'+columns.map(([label])=>'<th>'+label+'</th>').join('')+'</tr>'
+ for(const [k,size] of [[2,'Пари'],[3,'Трійки'],[4,'Четвірки']]){
+  for(const [field,heading] of [['all',size],['flat','Горизонтальні'],['down','Без підйому']]){
+   $('rollTable').insertRow().innerHTML='<td>'+heading+'</td>'+columns.map(([,d])=>'<td>'+fmt(d.paths[k][field])+'</td>').join('')
+  }
+ }
+ $('table').insertRow().innerHTML='<td>Зусилля за моделлю 2а15</td>'+columns.map(([,d])=>'<td>'+fmt(d.previous,3)+'</td>').join('')
  for(const [key,label] of [['flips','Зміни шару між літерами'],['repeats','Зміна шару на тій самій клавіші'],['full','Трійки всередину без зміни шару'],['broken','Трійки всередину зі зміною шару'],['middle','З них із двома змінами шару']]){
   $('table').insertRow().innerHTML='<td>'+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d[key])+'</td>').join('')
  }
  for(const [i,label] of ['1 > 2 > 3 > 4','1 > 2 ≈ 3 > 4','1 ≈ 2 > 3 ≈ 4'].entries()){
-  $('table').insertRow().innerHTML='<td>Зусилля · '+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d.profiles[i],3)+'</td>').join('')
+  $('table').insertRow().innerHTML='<td>Базова модель · '+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d.profiles[i],3)+'</td>').join('')
  }
  for(const size of [3,4]){
   const label=size===3?'Трійки':'Четвірки'
@@ -243,7 +310,10 @@ function compute(){
  for(const [label,d] of columns){
   const card=document.createElement('div'),title=document.createElement('b'),p=document.createElement('p')
   title.textContent=label+' · '+fmt(100*d.alt/d.words,1)+' натискань на 100 слів'
-  const seq=Array.from(sample,c=>d.chars[c.toLowerCase()])
+  const seq=Array.from(encodeHold(sample.toLowerCase(),d.chars),c=>{
+   const key=d.chars[c.toLowerCase()]
+   return key?.free&&c!==c.toLowerCase()?{...key,layer:1}:key
+  })
   let held=false
   for(const [i,c] of Array.from(sample).entries()){
    const b=seq[i],a=seq[i-1],next=seq[i+1],on=!!b?.layer
@@ -299,7 +369,7 @@ function draw(){
  for(const button of $('modes').children)button.setAttribute('aria-pressed',button.value===mode)
  const data=dual?[first,last]:[mapped]
  const peak=d=>mode==='fingers'?100*Math.max(...Object.values(d.work)):
-  100*Math.max(...Object.values(d.layout).map(key=>sum(key.slice(0,2).map(c=>d.chars[c]?.heat||0))))/d.n
+  100*Math.max(...Object.values(d.layout).map(key=>sum([...new Set(key.slice(0,2))].map(c=>d.chars[c]?.heat||0))))/d.n
  const max=percent?Math.max(...data.map(peak)):0
  const top=data.some(d=>[6,7,9].some(i=>d.layout[i]))
  const gap=split?105:0
@@ -324,7 +394,7 @@ function drawBoard(mapped,label,board,info,percent,sharedMax,top,viewWidth,xFor)
   const row=p.row
   const x=xFor(id)
   const y=(row+Number(top))*100
-  const chars=[main,alt].filter(c=>c&&abc.includes(c))
+  const chars=[...new Set([main,alt])].filter(c=>c&&abc.includes(c))
   const key={x,y,main,alt,shift,chars,id:+id,amount:0}
   if(chars.length){
    const get=(d,k)=>sum(chars.map(c=>d.chars[c][k]))
@@ -489,5 +559,12 @@ if(['#2a15','#1g4-2a15','#ua-2a15'].includes(location.hash)){
  $('directions').open=true
  $('layerPanel').open=true
  $('results').open=true
+}
+if(['#2a16','#1g4-2a16','#ua-2a16'].includes(location.hash)){
+ $('a').value=location.hash==='#2a16'?'2a15':location.hash==='#ua-2a16'?'ytsuken':'1g4'
+ $('b').value='2a16'
+ activeMode.compare='heat'
+ $('rollPanel').open=true
+ $('layerPanel').open=true
 }
 changeView(false)

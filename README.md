@@ -39,13 +39,15 @@
 
 **[Серія 1ґ](layouts/no-ai)** — тут вже дізнався шо таке корпуси, біграми, триграми і Gephi
 
-**[2a0–2a15](layouts/ai)** — експериментальна гілка, підготовлена за допомогою ШІ
+**[2a0–2a16](layouts/ai)** — експериментальна гілка, підготовлена за допомогою ШІ
 
 **[Усі версії та прев’ю →](versions.md)**
 
 ## Порівняння
 
 **[Порівняти розкладки на інтерактивній клавіатурі →](https://saberbird.github.io/ergoLAY/)**
+
+**[2а16 · файли та схема](layouts/ai/2a16)** · [Порівняти з 1ґ4](https://saberbird.github.io/ergoLAY/#1g4-2a16) · [Порівняти з 2а15](https://saberbird.github.io/ergoLAY/#2a16) · [Порівняти з ЙЦУКЕН](https://saberbird.github.io/ergoLAY/#ua-2a16)
 
 **[2а15 · файли](layouts/ai/2a15)** · [Порівняти з 1ґ4](https://saberbird.github.io/ergoLAY/#1g4-2a15) · [Порівняти з ЙЦУКЕН](https://saberbird.github.io/ergoLAY/#ua-2a15)
 

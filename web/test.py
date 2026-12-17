@@ -15,9 +15,9 @@ with sync_playwright() as p:
     tab.set_content((root/'index.html').read_text())
     scores=tab.evaluate("""()=>Object.fromEntries(Object.entries(corpora).map(([key,stats])=>[key,Object.fromEntries(Object.entries(layouts).map(([name,data])=>{
         const x=analyze(data,stats)
-        return [name,[x.n,x.effort,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.altLetters/x.n,x.alt,x.used,x.multiple,x.full,x.broken,x.middle,...x.directions.flat()]]
+        return [name,[x.n,x.previous,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.altLetters/x.n,x.alt,x.used,x.multiple,x.full,x.broken,x.middle,...x.directions.flat(),x.effort,...Object.values(x.paths).flatMap(r=>[r.all,r.flat])]]
     }))]))""")
-    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(16)]
+    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(17)]
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a11'
     for selector in ['#a','#b','#one']:
         assert tab.locator(selector+' option').evaluate_all('opts=>opts.map(o=>o.value)')==order[::-1]
@@ -167,6 +167,19 @@ with sync_playwright() as p:
         assert tab.is_visible('#directionsData') and tab.is_visible('#layers')
         assert tab.evaluate('document.body.scrollWidth<=innerWidth')
         tab.locator('#directions').screenshot(path='/tmp/'+route+'.png')
+    tab=browser.new_page(viewport={'width':390,'height':940})
+    tab.on('pageerror',lambda e:errors.append(str(e)))
+    tab.evaluate("location.hash='1g4-2a16'")
+    tab.set_content((root/'index.html').read_text())
+    assert tab.input_value('#a')=='1g4' and tab.input_value('#b')=='2a16'
+    assert tab.is_visible('#rollTable') and tab.evaluate('document.body.scrollWidth<=innerWidth')
+    assert tab.evaluate('[last.alt,last.full,last.paths[3].flat,last.paths[4].all]')==[26999,8584,2377,333]
+    tab.select_option('#corpus','custom')
+    tab.fill('#input','Хай сто кар фаф')
+    tab.evaluate("compute()")
+    assert tab.evaluate('[last.n,last.alt,last.altLetters,last.paths[3].flat,last.full]')==[12,2,3,2,3]
+    assert '↓Хай↑' in tab.inner_text('#layers')
+    assert tab.evaluate('sum(Object.values(last.chars).map(c=>c.heat))===12')
     assert not errors,errors
     browser.close()
     print('Browser checks passed',flush=True)

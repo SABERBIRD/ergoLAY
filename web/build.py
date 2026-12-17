@@ -1,10 +1,12 @@
 """Build a self-contained GitHub Pages app using only Python's standard library."""
 from pathlib import Path
 from collections import Counter
-import json,re,runpy
+import json,re,runpy,sys
 
 web=Path(__file__).resolve().parent
 root=web.parent
+sys.path.insert(0,str(root/"tools"))
+from layers import hold
 sources=runpy.run_path(str(root/'tools/generate-preview.py'))['sources']
 abc='абвгґдеєжзиіїйклмнопрстуфхцчшщьюя'
 layouts={}
@@ -14,7 +16,7 @@ for name,p in sources():
         n=k.get(layer,-1)
         return chr(n) if n>=32 and (chr(n).isalpha() or chr(n) in '.,?') else ''
     layout={k['id']:[symbol(k,x) for x in ('primary','altGr','shift')] for k in keys}
-    assert sorted(c for v in layout.values() for c in v[:2] if c in abc and c)==sorted(abc)
+    assert sorted(c for v in layout.values() for c in set(v[:2]) if c in abc and c)==sorted(abc)
     layouts[name]={i:v for i,v in layout.items() if any(v)}
 corpora={}
 for name,path in [('ud','ud-ukrainian-iu/corpus.txt'),('modern','test.text.modern.txt'),('base','test.text.txt')]:
@@ -26,20 +28,28 @@ for name,path in [('ud','ud-ukrainian-iu/corpus.txt'),('modern','test.text.moder
     # Store aggregate counts only, not the source words.
     summaries={}
     counts=Counter(words)
+    details={}
+    corpora[name].append(details)
     for version,layout in layouts.items():
-        alt=frozenset(k[1] for k in layout.values() if k[1] in abc and k[1])
-        if alt not in summaries:
+        alt=frozenset(k[1] for k in layout.values() if k[1] and k[1] in abc and k[1]!=k[0])
+        free=frozenset(k[0] for k in layout.values() if k[0] and k[0] in abc and k[0]==k[1])
+        if (alt,free) not in summaries:
             used=multiple=0
+            # Uppercase in these histograms denotes a held duplicate only.
+            # Actual capitals are already counted in a separate Shift histogram.
+            extra=[Counter() for _ in range(4)] if free else []
             for word,times in counts.items():
-                if alt.isdisjoint(word):
-                    continue
-                used+=times
-                if sum(c in alt and (not i or word[i-1] not in alt) for i,c in enumerate(word))>1:
-                    multiple+=times
-            summaries[alt]=(used,multiple)
-        if len(corpora[name])==6:
-            corpora[name].append({})
-        corpora[name][6][version]=summaries[alt]
+                if not alt.isdisjoint(word):
+                    used+=times
+                    held=hold(word,alt,free)
+                    multiple+=times*(sum(v and (not i or not held[i-1]) for i,v in enumerate(held))>1)
+                    if free:
+                        word=''.join(c.upper() if on and c in free else c for c,on in zip(word,held))
+                for k,group in enumerate(extra,1):
+                    for i in range(len(word)-k+1):
+                        group[word[i:i+k]]+=times
+            summaries[alt,free]=[used,multiple,*extra]
+        details[version]=summaries[alt,free]
 data=json.dumps([abc,layouts,corpora],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
 html=(web/'template.html').read_text().replace('/*STYLE*/',(web/'style.css').read_text()).replace('/*DATA*/',data).replace('/*APP*/',(web/'app.js').read_text())
 (root/'index.html').write_text(html,encoding='utf8')

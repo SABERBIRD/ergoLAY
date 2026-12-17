@@ -100,3 +100,5 @@ section h3{font-size:15px;margin:16px 0 0;color:#d6e8fa}
 #directionsData td:nth-child(2){background:#fff4e8}
 #directionsData td:last-child{background:#e7f7f2}
 @media(max-width:440px){#directionsData table{font-size:12px}#table td{padding:7px 3px;white-space:normal}}
+#rollTable tr:nth-child(3n+2){background:#e7f7f2;font-weight:650}
+#rollTable td:first-child{padding-left:10px}

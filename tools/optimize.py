@@ -10,6 +10,7 @@ from math import exp
 from pathlib import Path
 
 import numpy as np
+from layers import hold
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'layouts/ai/2a11/ergoLAY2a11'
@@ -38,7 +39,7 @@ EXTRAS = dict("уў яё аэ юы фъ".split())
 
 
 def selected_layout(extras=False, version='2a13'):
-    if version not in ('2a13', '2a14', '2a15'):
+    if version not in ('2a13', '2a14', '2a15', '2a16'):
         raise ValueError(version)
     bundles = SELECTED
     extra_letters = EXTRAS
@@ -48,6 +49,9 @@ def selected_layout(extras=False, version='2a13'):
             changes.update({'я': 'ю', 'ю': 'я'})
         bundles = [changes.get(key, key) for key in SELECTED]
         extra_letters = {**EXTRAS, 'х': EXTRAS['ф']}
+    if version == '2a16':
+        bundles = 'ж шщ еє бь м у д з к а ий ії рф в н о т с х ю гґ я л ц п ч'.split()
+        extra_letters = {c:c for c in 'жкахюя'}
     layout = deepcopy(BASE)
     layout['label'] = f'ergoLAY{version}.uk.ansi'
     assert sorted(''.join(bundles)) == sorted(UA)
@@ -68,11 +72,19 @@ def corpus(name):
     return re.findall(f'[{UA}{UA.upper()}]+', text)
 
 
+def duplicates(layout):
+    return {chr(k['primary']) for k in layout['keys']
+            if k.get('primary',-1)>0 and k['primary']==k.get('altGr')
+            and chr(k['primary']) in UA}
+
+
 def mapping(layout):
     result = {}
     for k in layout['keys']:
         for layer in ['primary', 'altGr']:
             if k.get(layer, -1) > 0 and (c := chr(k[layer])) in UA:
+                if layer == 'altGr' and k['primary'] == k[layer]:
+                    continue
                 assert c not in result
                 result[c] = k['id'], layer == 'altGr'
     assert set(result) == set(UA)
@@ -185,6 +197,8 @@ def model(words, layout, legacy=False, *, previous=False, layered=True, position
     # previous reproduces 2a12, legacy keeps the pre-Shift evaluation.
     directional = not (previous or legacy)
     m = mapping(layout)
+    required = {c for c,(_,alt) in m.items() if alt}
+    transparent = duplicates(layout)
     layered = layered and directional
     if positions is None:
         positions = sorted({p for p, alt in m.values()})
@@ -203,7 +217,7 @@ def model(words, layout, legacy=False, *, previous=False, layered=True, position
     for word in words:
         seq = [index[c] for c in word.lower()]
         if layered:
-            layers = [m[c][1] for c in word.lower()]
+            layers = hold(word.lower(), required, transparent)
             for j, layer in enumerate(layers):
                 if layer and (not j or not layers[j-1]):
                     starts += 1
@@ -382,7 +396,7 @@ def export_klc(layout, output_path=OUT):
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument('version', choices=['2a13', '2a14', '2a15'], nargs='?', default='2a13')
+    parser.add_argument('version', choices=['2a13', '2a14', '2a15', '2a16'], nargs='?', default='2a13')
     version = parser.parse_args().version
     output_path = ROOT / 'layouts/ai' / version / f'ergoLAY{version}'
     train = corpus('test.text.txt') + corpus('test.text.modern.txt')
