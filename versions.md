@@ -231,3 +231,11 @@
 ![ergoLAY 2a17 — ANSI та Ortho Split](layouts/ai/2a17/ergoLAY2a17.svg)
 
 [Файли 2а17 →](layouts/ai/2a17) · [Порівняти з 1ґ4 →](https://saberbird.github.io/ergoLAY/#1g4-2a17) · [Методика →](testing.md#2a17)
+
+## 2a18
+
+Б та Ь мають окремі клавіші на основному шарі. Х та Ж ділять одну клавішу.
+
+![ergoLAY 2a18 — ANSI та Ortho Split](layouts/ai/2a18/ergoLAY2a18.svg)
+
+[Файли 2а18 →](layouts/ai/2a18) · [Порівняти з 2а17 →](https://saberbird.github.io/ergoLAY/#2a18) · [Методика →](testing.md#2a18)

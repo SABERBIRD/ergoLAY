@@ -626,6 +626,13 @@ if(['#2a15','#1g4-2a15','#ua-2a15'].includes(location.hash)){
  $('layerPanel').open=true
  $('results').open=true
 }
+if(['#2a18','#1g4-2a18','#ua-2a18'].includes(location.hash)){
+ $('a').value=location.hash==='#2a18'?'2a17':location.hash==='#ua-2a18'?'ytsuken':'1g4'
+ $('b').value='2a18'
+ activeMode.compare='heat'
+ $('rollPanel').open=true
+ $('results').open=true
+}
 if(['#2a17','#1g4-2a17','#ua-2a17'].includes(location.hash)){
  $('a').value=location.hash==='#2a17'?'2a16':location.hash==='#ua-2a17'?'ytsuken':'1g4'
  $('b').value='2a17'

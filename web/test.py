@@ -17,7 +17,7 @@ with sync_playwright() as p:
         const x=analyze(data,stats)
         return [name,[x.n,x.previous,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.altLetters/x.n,x.alt,x.used,x.multiple,x.full,x.broken,x.middle,...x.directions.flat(),x.effort,...Object.values(x.paths).flatMap(r=>[r.all,r.flat])]]
     }))]))""")
-    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(18)]
+    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(19)]
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a11'
     for selector in ['#a','#b','#one']:
         assert tab.locator(selector+' option').evaluate_all('opts=>opts.map(o=>o.value)')==order[::-1]
@@ -194,6 +194,13 @@ with sync_playwright() as p:
     from model17 import evaluate
     expected=evaluate('2a17',o.read(root/'layouts/ai/2a17/ergoLAY2a17.uk.ansi.txt'),Sample(sample,o.UA))['score']
     assert abs(custom-expected)<1e-8
+    tab=browser.new_page()
+    tab.on('pageerror',lambda e:errors.append(str(e)))
+    tab.evaluate("location.hash='2a18'")
+    tab.set_content((root/'index.html').read_text())
+    assert tab.input_value('#a')=='2a17' and tab.input_value('#b')=='2a18'
+    assert tab.evaluate('[last.chars["б"].layer,last.chars["ь"].layer,last.full,last.alt]')==[0,0,13806,22413]
+    assert abs(tab.evaluate('last.effort')-1.3753197623)<1e-8
     assert not errors,errors
     browser.close()
     print('Browser checks passed',flush=True)
