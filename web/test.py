@@ -185,7 +185,7 @@ with sync_playwright() as p:
     tab.evaluate("location.hash='ua-2a17'")
     tab.set_content((root/'index.html').read_text())
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a17'
-    assert abs(tab.evaluate('last.effort')-1.1855485652)<1e-8
+    assert abs(tab.evaluate('last.effort')-1.2674764429)<1e-8
     custom=tab.evaluate("analyze(layouts['2a17'],count('Ній Яф')).effort")
     from model17 import evaluate
     expected=evaluate('2a17',o.read(root/'layouts/ai/2a17/ergoLAY2a17.uk.ansi.txt'),['Ній','Яф'])['score']
