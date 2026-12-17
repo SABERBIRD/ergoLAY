@@ -15,9 +15,9 @@ with sync_playwright() as p:
     tab.set_content((root/'index.html').read_text())
     scores=tab.evaluate("""()=>Object.fromEntries(Object.entries(corpora).map(([key,stats])=>[key,Object.fromEntries(Object.entries(layouts).map(([name,data])=>{
         const x=analyze(data,stats)
-        return [name,[x.n,x.effort,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.alt/x.n]]
+        return [name,[x.n,x.effort,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.altLetters/x.n,x.alt,x.used,x.multiple,x.full,x.broken,x.middle,...x.directions.flat()]]
     }))]))""")
-    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(15)]
+    order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(16)]
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a11'
     for selector in ['#a','#b','#one']:
         assert tab.locator(selector+' option').evaluate_all('opts=>opts.map(o=>o.value)')==order[::-1]
@@ -121,6 +121,52 @@ with sync_playwright() as p:
     assert tab.input_value('#a')=='2a13' and tab.input_value('#b')=='2a14'
     assert tab.is_visible('#firstBoard') and tab.is_visible('#board')
     assert tab.evaluate("layouts['2a14'][31].slice(0,2)")==['о','ф']
+    tab=browser.new_page()
+    tab.on('pageerror',lambda e:errors.append(str(e)))
+    tab.evaluate("location.hash='2a15'")
+    tab.set_content((root/'index.html').read_text())
+    assert tab.input_value('#a')=='2a14' and tab.input_value('#b')=='2a15'
+    assert tab.evaluate("layouts['2a15'][43].slice(0,2)")==['я','ё']
+    assert tab.evaluate("layouts['2a15'][44].slice(0,2)")==['ю','ы']
+    assert tab.is_visible('#layers') and tab.is_visible('#table')
+    tab.select_option('#corpus','custom')
+    tab.fill('#input','даф фф афі')
+    tab.locator("#count").filter(has_text="8 літер").wait_for()
+    assert tab.evaluate('[last.altLetters,last.alt,last.used,last.multiple,last.middle]')==[4,3,3,0,1]
+    assert tab.locator('#layers .interrupted').count()==2
+    tab.fill('#input','щфщ шфш шоф фоф')
+    tab.locator("#count").filter(has_text="12 літер").wait_for()
+    assert tab.evaluate('[last.altLetters,last.alt,last.multiple,last.repeats]')==[7,5,1,3]
+    assert tab.evaluate("last.alt===sum(Object.values(last.chars).map(c=>c.alt))")
+    tab.fill('#input','бао баф бфо ьфо')
+    tab.evaluate("compute()")
+    assert tab.evaluate("last.full===1 && last.broken===1")
+    assert tab.evaluate('last.runs[3].in===1')
+    for width in [390,1280]:
+        tab.set_viewport_size({'width':width,'height':940})
+        assert tab.evaluate('document.body.scrollWidth<=innerWidth')
+    for down,up in [([15,30,44],[42,30,17]),([24,37,49],[51,37,22])]:
+        def steps(ids):
+            return tab.evaluate("""ids=>{
+                const l=layouts['2a15']
+                return analyze(l,count(ids.map(i=>l[i][0]).join(''))).directions
+            }""", ids)
+        assert steps(down)==[[0,0,2],[0,0,0]]
+        assert steps(up)==[[2,0,0],[0,0,0]]
+        assert steps(up[::-1])==[[0,0,0],[0,0,2]]
+    tab.select_option('#corpus','ud')
+    old=tab.evaluate('last.effort')
+    tab.select_option('#uphill','0')
+    assert tab.evaluate('last.effort') < old
+    for route,base in [('1g4-2a15','1g4'),('ua-2a15','ytsuken')]:
+        tab=browser.new_page(viewport={'width':390,'height':940})
+        tab.on('pageerror',lambda e:errors.append(str(e)))
+        tab.evaluate('hash=>location.hash=hash',route)
+        tab.set_content((root/'index.html').read_text())
+        assert tab.input_value('#a')==base and tab.input_value('#b')=='2a15'
+        assert tab.is_visible('#directionsData') and tab.is_visible('#layers')
+        assert tab.evaluate('document.body.scrollWidth<=innerWidth')
+        tab.locator('#directions').screenshot(path='/tmp/'+route+'.png')
     assert not errors,errors
     browser.close()
     print('Browser checks passed',flush=True)

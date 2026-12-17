@@ -38,12 +38,14 @@ EXTRAS = dict("уў яё аэ юы фъ".split())
 
 
 def selected_layout(extras=False, version='2a13'):
-    if version not in ('2a13', '2a14'):
+    if version not in ('2a13', '2a14', '2a15'):
         raise ValueError(version)
     bundles = SELECTED
     extra_letters = EXTRAS
-    if version == '2a14':
+    if version in ('2a14', '2a15'):
         changes = {'хж': 'ж', 'о': 'оф', 'ф': 'х'}
+        if version == '2a15':
+            changes.update({'я': 'ю', 'ю': 'я'})
         bundles = [changes.get(key, key) for key in SELECTED]
         extra_letters = {**EXTRAS, 'х': EXTRAS['ф']}
     layout = deepcopy(BASE)
@@ -133,11 +135,59 @@ def windows(counter):
     return evaluate
 
 
-def model(words, layout, legacy=False, *, previous=False):
+# Fixed reference costs from the three pre-AltGr training runs.
+# A fixed scale keeps the score independent of the other layout in the UI.
+SCALES = (1.30092, 1.30150, 1.28191)
+
+
+def profiles(f, total):
+    costs = [0., 0., 0.]
+    for a, b, c, d, shift in ((f[3], f[2], f[1], f[0], f[8]),
+                               (f[4], f[5], f[6], f[7], f[9])):
+        little = d + shift
+        def single(x, t):
+            return 70 * (x / total - t)**2
+        def pair(x, y, t):
+            return 140 * ((x+y)/(2*total)-t)**2 + 35 * max(0, abs(x-y)/total-.02)**2
+        def gap(x, y):
+            return 300 * max(0, .015+y-x)**2
+        def end(x):
+            return 100 * max(0, .02+d-x)**2 + 250 * max(0, .01+little-x)**2
+        costs[0] += (single(a,.17)+single(b,.155)+single(c,.105)+single(little,.07)
+                     + gap(a,b)+gap(b,c)+end(c))
+        costs[1] += (single(a,.17)+pair(b,c,.13)+single(little,.07)
+                     + gap(a,max(b,c))+end(min(b,c)))
+        costs[2] += pair(a,b,.1625)+pair(c,little,.0875)+gap(min(a,b),max(c,little))
+    return costs
+
+
+def layer_windows(counter, size):
+    # A broken monotone roll incurs a surcharge in addition to physical costs.
+    if not counter:
+        return lambda codes: 0.
+    ids = np.array(list(counter)).T.copy()
+    weights = np.array(list(counter.values()), dtype=float)
+    def monotone(seq):
+        return (seq[0]//4 == seq[-1]//4 and
+                (all(a < b for a,b in zip(seq,seq[1:])) or
+                 all(a > b for a,b in zip(seq,seq[1:]))))
+    table = np.array([monotone(s) for s in product(range(8),repeat=size)])
+    def evaluate(codes):
+        index = codes[ids[0]]
+        for col in ids[1:]:
+            index *= 8
+            index += codes[col]
+        return weights @ table[index]
+    return evaluate
+
+
+def model(words, layout, legacy=False, *, previous=False, layered=True, positions=None, uphill=.60):
     # previous reproduces 2a12, legacy keeps the pre-Shift evaluation.
     directional = not (previous or legacy)
     m = mapping(layout)
-    positions = sorted({p for p, alt in m.values()})
+    layered = layered and directional
+    if positions is None:
+        positions = sorted({p for p, alt in m.values()})
     index = {c: positions.index(p) for c, (p, alt) in m.items()}
     n = len(positions)
     freq = np.zeros(n)
@@ -147,9 +197,26 @@ def model(words, layout, legacy=False, *, previous=False):
     skip = np.zeros_like(pairs)
     far = np.zeros_like(pairs)
     triples, quads = Counter(), Counter()
-    alt = 0
+    alt = starts = repeats = 0
+    continuous = np.zeros_like(pairs)
+    broken3, broken4 = Counter(), Counter()
     for word in words:
         seq = [index[c] for c in word.lower()]
+        if layered:
+            layers = [m[c][1] for c in word.lower()]
+            for j, layer in enumerate(layers):
+                if layer and (not j or not layers[j-1]):
+                    starts += 1
+                if j and layer == layers[j-1]:
+                    continuous[seq[j-1],seq[j]] += 1
+                elif j and seq[j] == seq[j-1]:
+                    repeats += 1
+                if j >= 2:
+                    changes = int(layer != layers[j-1]) + int(layers[j-1] != layers[j-2])
+                    if changes:
+                        broken3[tuple(seq[j-2:j+1])] += 4 if changes == 2 else 1
+                    if j >= 3 and (changes or layers[j-2] != layers[j-3]):
+                        broken4[tuple(seq[j-3:j+1])] += 1
         for c, i in zip(word, seq):
             freq[i] += 1
             upper[i] += c.isupper()
@@ -163,7 +230,10 @@ def model(words, layout, legacy=False, *, previous=False):
                 far[a,d] += 1
         # Only the first ABA in ABAB (or a longer alternating run) starts a roll.
         for i, (a, b, c) in enumerate(zip(seq, seq[1:], seq[2:])):
-            if a == c and a != b and (not i or seq[i-1] != b):
+            if layered and not (layers[i] == layers[i+1] == layers[i+2]):
+                continue
+            if a == c and a != b and (not i or seq[i-1] != b or
+                                      (layered and layers[i-1] != layers[i])):
                 returns[a, b] += 1
         for a, b in zip(seq, seq[2:]):
             skip[a, b] += 1
@@ -188,6 +258,11 @@ def model(words, layout, legacy=False, *, previous=False):
     loads = (finger == np.array(FINGERS)[:, None]).astype(float)
     codes = loads.argmax(axis=0)
     tri_cost, quad_cost = windows(triples), windows(quads)
+    broken_tri = layer_windows(broken3,3)
+    broken_quad = layer_windows(broken4,4)
+    eligible = continuous if layered else pairs
+    # Only uninterrupted rolls between different fingers on the same hand.
+    ascent = np.maximum(0, row[:,None]-row) * (inward | outward)
     limits = np.array([.10,.14,.18,.22,.22,.18,.14,.10])
 
     # Shares of letter keys + opposite-hand Shifts, from left to right.
@@ -205,7 +280,10 @@ def model(words, layout, legacy=False, *, previous=False):
         balance = mass @ left
         fingers = loads @ mass
         penalty = 20 * (balance - .5)**2
-        if legacy:
+        if layered:
+            rs = upper @ left[order]
+            penalties = profiles(fingers.tolist()+[shifts-rs,rs],1+shifts)
+        elif legacy:
             penalty += 35 * np.sum(np.maximum(fingers - limits, 0)**2)
         else:
             # Reserve a two-point gap between little and ring fingers for letters.
@@ -233,8 +311,12 @@ def model(words, layout, legacy=False, *, previous=False):
             value += (1.2 * back_out + tri_cost(assigned) + quad_cost(assigned)
                       + .45 * (far * same[ix]).sum()) / total
             # Relative targets weighted by the incidence of rolls in the text.
-            value += (30 * deficit((pairs * inside).sum(), (pairs * out).sum(), .55)
+            value += (30 * deficit((eligible * inside).sum(), (eligible * out).sum(), .55)
                       + 240 * deficit(back_in, back_out, .62)) / total
+        if layered:
+            value += (uphill * (eligible * ascent[ix]).sum() + 2*starts + 4*repeats + broken_tri(assigned) + broken_quad(assigned))/total
+            ratios = [(value+p)/scale for p,scale in zip(penalties,SCALES)]
+            value = .7*sum(ratios)/3 + .3*max(ratios)
         if report:
             return (int(total), value, 100 * mass @ (row == 1), 100 * balance,
                     100 * (pairs * same[ix]).sum() / max(1, pairs.sum()),
@@ -300,7 +382,7 @@ def export_klc(layout, output_path=OUT):
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument('version', choices=['2a13', '2a14'], nargs='?', default='2a13')
+    parser.add_argument('version', choices=['2a13', '2a14', '2a15'], nargs='?', default='2a13')
     version = parser.parse_args().version
     output_path = ROOT / 'layouts/ai' / version / f'ergoLAY{version}'
     train = corpus('test.text.txt') + corpus('test.text.modern.txt')

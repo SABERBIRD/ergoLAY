@@ -14,7 +14,7 @@ const captions={
  same:'Кількість переходів на іншу клавішу тим самим пальцем. Рахуємо за кінцевою літерою.',
  effort:'Внесок літер цієї клавіші в загальні зусилля на 1 000 літер.',
  jump:'Кількість переходів однією рукою через ряд або далі.',
- alt:'Скільки разів для літер клавіші потрібен AltGr.'
+ alt:'Скільки разів натискаємо AltGr перед літерою цієї клавіші.'
 }
 const activeMode={compare:'same',solo:'bi'}
 const modes={
@@ -23,7 +23,7 @@ const modes={
  jump:['Стрибки','Зміна кількості переходів однією рукою через ряд або далі.'],
  heat:['Теплова карта','Частка всіх літер на клавіші, включно з AltGr. Тепліший колір означає більше натискань.'],
  fingers:['Пальці','Частка натискань кожного пальця серед літер і Shift. Колір спільний для всіх його клавіш.'],
- alt:['AltGr','Зміна кількості літер, для яких потрібен AltGr.'],
+ alt:['AltGr','Зміна кількості натискань AltGr. Сусідні літери на цьому шарі вводимо одним утриманням.'],
  bi:['Біграми','Лінії показують найчастіші переходи між клавішами в обох напрямках. Вибери клавішу, щоб побачити її зв’язки.']
 }
 function count(text){
@@ -40,7 +40,7 @@ function count(text){
  const upper={}
  const capitals=abc.toUpperCase()
  for(const c of text)if(capitals.includes(c))add(upper,c.toLowerCase())
- return [freq,pairs,skips,upper,triples,quads]
+ return [freq,pairs,skips,upper,triples,quads,text.toLowerCase().match(new RegExp('['+abc+']+','g'))||[]]
 }
 function position(id){
  if(id<15)return {id,row:-1,finger:7,left:false,x:id-1-(split?0:.5),reach:2.4+(id===6?.85:0)}
@@ -54,7 +54,10 @@ function position(id){
 function roll(a,b){
  return a.left!==b.left?0:Math.sign((b.finger-a.finger)*(a.left?1:-1))
 }
-function analyze(layout,[freq,pairs,skips,upper,triples,quads]){
+function analyze(layout,[freq,pairs,skips,upper,triples,quads,words]){
+ const uphill=Number($('uphill').value)
+ const directions=[[0,0,0],[0,0,0]]
+ let broken=0,middle=0,full=0,flips=0,repeats=0
  const n=sum(Object.values(freq)),trans=sum(Object.values(pairs)),chars={},load={}
  const shift={1:0,10:0}
  let left=0,home=0,inward=0,outward=0,startIn=0,startOut=0
@@ -62,7 +65,7 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads]){
   for(const [layer,c] of key.slice(0,2).entries()){
    if(!c||!abc.includes(c))continue
    const p=position(+id),hits=freq[c]||0
-   chars[c]={...p,heat:hits,same:0,jump:0,alt:hits*layer,effort:hits*(p.reach+2*layer)}
+   chars[c]={...p,layer,altLetters:hits*layer,heat:hits,same:0,jump:0,alt:hits*layer,effort:hits*(p.reach+4*layer)}
    add(load,p.finger,hits)
    add(shift,p.left?10:1,upper[c]||0)
    if(p.left)left+=hits
@@ -71,11 +74,23 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads]){
  }
  for(const [ab,num] of Object.entries(pairs)){
   const a=chars[ab[0]],b=chars[ab[1]],dy=Math.abs(a.row-b.row)
+  if(a.layer&&b.layer){b.alt-=num;b.effort-=2*num}
+  if(a.layer!==b.layer){
+   flips+=num
+   if(a.id===b.id){repeats+=num;b.effort+=4*num}
+  }
   if(a.left===b.left){
    b.effort+=.45*num
    const direction=roll(a,b)
-   if(direction>0)inward+=num
-   if(direction<0){outward+=num;b.effort+=.60*num}
+   if(direction&&a.layer===b.layer){
+    directions[direction>0?0:1][1+Math.sign(b.row-a.row)]+=num
+    if(direction>0)inward+=num
+    if(a.row>b.row)b.effort+=uphill*dy*num
+   }
+   if(direction<0){
+    if(a.layer===b.layer)outward+=num
+    b.effort+=.60*num
+   }
    if(dy>=2){b.jump+=num;b.effort+=2*num}
    if(a.finger===b.finger&&a.id!==b.id){
     b.same+=num
@@ -93,17 +108,28 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads]){
    const num=group[gram],a=chars[gram[0]],b=chars[gram[1]],c=chars[gram[2]],d=chars[gram[3]]
    const x=roll(a,b),y=roll(b,c),z=d?roll(c,d):0
    const run=runs[gram.length]
+   const changes=Number(a.layer!==b.layer)+Number(b.layer!==c.layer)+Number(!!d&&c.layer!==d.layer)
    run.total+=num
    if(d&&a.finger===d.finger&&a.id!==d.id)d.effort+=.45*num
    if(x&&y&&(!d||z)){
     const turns=Number(x!==y)+Number(!!d&&y!==z)
-    if(x>0)run.in+=num
-    else run.out+=num
+    if(!changes){
+     if(x>0)run.in+=num
+     else run.out+=num
+    }
+    if(!turns){
+     if(changes)(d||c).effort+=num*(!d&&changes===2?4:1)
+     if(!d&&x>0){
+      if(changes)broken+=num
+      else full+=num
+      if(changes===2)middle+=num
+     }
+    }
     if(d)d.effort+=num*(.20*turns+.45*(x<0))
     else c.effort+=num*(.35*turns+.65*(x<0))
    }
    // Each ABAB cancels the later overlapping ABA start, also for longer runs.
-   if(a.id===c.id&&x){
+   if(a.id===c.id&&x&&!changes){
     if(!d){
      if(x>0)startIn+=num
      else startOut+=num
@@ -115,25 +141,45 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads]){
   }
  }
  const deficit=(a,b,t)=>Math.max(0,t*(a+b)-a)**2/Math.max(1,a+b)
- const presses=n+shift[1]+shift[10],work={},targets=[.07,.105,.155,.17,.17,.155,.105,.07]
- let penalty=20*(left/n-.5)**2
- penalty+=(1.2*startOut+30*deficit(inward,outward,.55)+240*deficit(startIn,startOut,.62))/n
- for(const [i,f] of [1,2,3,4,7,8,9,10].entries()){
-  work[f]=((load[f]||0)+(shift[f]||0))/presses
-  penalty+=70*(work[f]-targets[i])**2
+ const presses=n+shift[1]+shift[10],work={}
+ const penalty=20*(left/n-.5)**2+
+  (1.2*startOut+30*deficit(inward,outward,.55)+240*deficit(startIn,startOut,.62))/n
+ for(const f of [1,2,3,4,7,8,9,10])work[f]=((load[f]||0)+(shift[f]||0))/presses
+ const costs=[0,0,0]
+ for(const hand of [[4,3,2,1],[7,8,9,10]]){
+  const [a,b,c,d]=hand.map(f=>(load[f]||0)/n),little=d+shift[hand[3]]/n
+  const single=(x,t)=>70*(x*n/presses-t)**2
+  const pair=(x,y,t)=>2*single((x+y)/2,t)+35*Math.max(0,Math.abs(x-y)*n/presses-.02)**2
+  const gap=(x,y)=>300*Math.max(0,.015+y-x)**2
+  const end=x=>100*Math.max(0,.02+d-x)**2+250*Math.max(0,.01+little-x)**2
+  costs[0]+=single(a,.17)+single(b,.155)+single(c,.105)+single(little,.07)+gap(a,b)+gap(b,c)+end(c)
+  costs[1]+=single(a,.17)+pair(b,c,.13)+single(little,.07)+gap(a,Math.max(b,c))+end(Math.min(b,c))
+  costs[2]+=pair(a,b,.1625)+pair(c,little,.0875)+gap(Math.min(a,b),Math.max(c,little))
  }
- for(const [little,ring] of [[1,2],[10,9]]){
-  const gap=((load[ring]||0)-(load[little]||0))/n
-  penalty+=100*Math.max(0,.02-gap)**2+250*Math.max(0,.01-gap+shift[little]/n)**2
- }
- for(const [a,b] of [[2,3],[3,4],[9,8],[8,7]]){
-  penalty+=300*Math.max(0,.015+(load[a]-load[b])/n)**2
- }
- for(const c of Object.values(chars)){
-  c.effort=(c.effort+c.heat*penalty)*1000/n
+ const scales=[1.30092,1.30150,1.28191]
+ const common=sum(Object.values(chars).map(c=>c.effort))/n+penalty
+ const profiles=costs.map((v,i)=>(common+v)/scales[i])
+ const worst=profiles.indexOf(Math.max(...profiles))
+ const weights=scales.map((v,i)=>(.7/3+.3*(i===worst))/v)
+ const shared=sum(weights.map((w,i)=>w*(penalty+costs[i])))
+ for(const c of Object.values(chars))c.effort=(c.effort*sum(weights)+c.heat*shared)*1000/n
+ let used=0,multiple=0
+ if(Array.isArray(words)){
+  for(const word of words){
+   let starts=0,held=false
+   for(const c of word){
+    if(chars[c].layer&&!held)starts++
+    held=chars[c].layer
+   }
+   if(starts)used++
+   if(starts>1)multiple++
+  }
+ }else{
+  const id=Object.keys(layouts).find(k=>layouts[k]===layout)
+  ;[used,multiple]=words[id]
  }
  const total=k=>sum(letters.map(c=>chars[c][k]))
- return {layout,chars,load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
+ return {layout,chars,directions,profiles,used,multiple,words:n-trans,broken,middle,full,flips,repeats,altLetters:total('altLetters'),load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000,same:total('same'),jump:total('jump'),alt:total('alt'),home,left}
 }
 function compute(){
  stats=$('corpus').value==='custom'?count($('input').value):corpora[$('corpus').value]
@@ -153,7 +199,7 @@ function compute(){
  $('count').textContent=fmt(last.n)+' літер · '+fmt(last.trans)+' переходів'
  $('ansi').setAttribute('aria-pressed',!split)
  $('split').setAttribute('aria-pressed',split)
- const rows=[['effort','Зусилля'],['same','Один палець'],['jump','Стрибки'],['alt','AltGr'],['home','Середній ряд'],['left','Ліва рука'],
+ const rows=[['effort','Зусилля'],['same','Один палець'],['jump','Стрибки'],['alt','Натискання AltGr'],['altLetters','Літери на AltGr'],['used','Слова з AltGr'],['multiple','Слова з повторним натисканням AltGr'],['home','Домашній ряд'],['left','Ліва рука'],
   ['inward','Рухи всередину'],['outward','Рухи назовні'],['startIn','Повернення зі стартом усередину'],['startOut','Повернення зі стартом назовні']]
  const val=(d,k)=>k==='effort'?fmt(d[k],3):fmt(d[k])
  $('stats').innerHTML=rows.slice(0,4).map(([k,title])=>{
@@ -162,14 +208,26 @@ function compute(){
    return '<div><small>'+title+'</small><div><b>'+val(last,k)+'</b> '+(Math.abs(delta)>1e-8?'<em class="'+(delta>0?'bad':'')+'">'+change+'</em>':'')+'</div><span>Було '+val(first,k)+'</span></div>'
  }).join('')
  const rate=(d,k)=>{
-  const den=['inward','outward'].includes(k)?d.inward+d.outward:
+  const den=['used','multiple'].includes(k)?d.words:['inward','outward'].includes(k)?d.inward+d.outward:
     ['startIn','startOut'].includes(k)?d.startIn+d.startOut:
     ['same','jump'].includes(k)?d.trans:d.n
   return den?fmt(100*d[k]/den,2)+'%':'—'
  }
  const columns=solo?[[b,last]]:[[a,first],[b,last]]
+ $('directionsData').innerHTML=columns.map(([label,d])=>{
+  const all=d.inward+d.outward
+  const rows=d.directions.map((values,i)=>'<tr><th>'+(i?'Назовні':'Всередину')+'</th>'+
+   values.map(v=>'<td>'+(all?fmt(100*v/all,1)+'%':'—')+'<small>'+fmt(v)+'</small></td>').join('')+'</tr>')
+  return '<table><caption>'+label+'</caption><thead><tr><th>Рух</th><th>↑ Угору</th><th>Рівно</th><th>↓ Вниз</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+ }).join('')
  $('table').innerHTML='<tr><th>Показник</th>'+columns.map(([label])=>'<th>'+label+'</th>').join('')+'</tr>'+rows.map(([k,t])=>
-  '<tr><td>'+t+'</td>'+columns.map(([,d])=>'<td>'+(k==='effort'?val(d,k):rate(d,k))+'</td>').join('')+'</tr>').join('')
+  '<tr><td>'+t+'</td>'+columns.map(([,d])=>'<td>'+(k==='effort'?val(d,k):k==='alt'?fmt(100*d.alt/d.words,2)+' / 100 слів':rate(d,k))+'</td>').join('')+'</tr>').join('')
+ for(const [key,label] of [['flips','Зміни шару між літерами'],['repeats','Зміна шару на тій самій клавіші'],['full','Трійки всередину без зміни шару'],['broken','Трійки всередину зі зміною шару'],['middle','З них із двома змінами шару']]){
+  $('table').insertRow().innerHTML='<td>'+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d[key])+'</td>').join('')
+ }
+ for(const [i,label] of ['1 > 2 > 3 > 4','1 > 2 ≈ 3 > 4','1 ≈ 2 > 3 ≈ 4'].entries()){
+  $('table').insertRow().innerHTML='<td>Зусилля · '+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d.profiles[i],3)+'</td>').join('')
+ }
  for(const size of [3,4]){
   const label=size===3?'Трійки':'Четвірки'
   $('table').insertRow().innerHTML='<td>'+label+' · старт усередину</td>'+columns.map(([,d])=>{
@@ -181,6 +239,27 @@ function compute(){
   $('table').insertRow().innerHTML='<td>'+fingers[f]+' (із Shift)</td>'+columns.map(([,d])=>'<td>'+fmt(100*d.work[f],2)+'%</td>').join('')
  }
  const sample=$('custom').hidden?'Її друг каже, що на ґанку є новий телефон.':$('input').value.slice(0,3000)
+ $('layers').replaceChildren()
+ for(const [label,d] of columns){
+  const card=document.createElement('div'),title=document.createElement('b'),p=document.createElement('p')
+  title.textContent=label+' · '+fmt(100*d.alt/d.words,1)+' натискань на 100 слів'
+  const seq=Array.from(sample,c=>d.chars[c.toLowerCase()])
+  let held=false
+  for(const [i,c] of Array.from(sample).entries()){
+   const b=seq[i],a=seq[i-1],next=seq[i+1],on=!!b?.layer
+   if(held!==on)p.append(on?'↓':'↑')
+   held=on
+   const item=document.createElement(on?'mark':'span')
+   if(a&&b&&next&&a.layer!==b.layer&&b.layer!==next.layer&&roll(a,b)===1&&roll(b,next)===1)item.className='interrupted'
+   item.textContent=c
+   p.append(item)
+  }
+  if(held)p.append('↑')
+  const desc=document.createElement('small')
+  desc.textContent='Слова з AltGr — '+rate(d,'used')+' · з повторним натисканням — '+rate(d,'multiple')+' · перервані трійки всередину — '+fmt(d.broken)
+  card.append(title,desc,p)
+  $('layers').append(card)
+ }
  $('sample').replaceChildren()
  for(const [label,d] of [['Оригінал',null],...columns]){
   const title=document.createElement('b'),p=document.createElement('p')
@@ -358,6 +437,7 @@ $('zoom').onclick=()=>{
  $('zoom').setAttribute('aria-label',large?'Зменшити клавіші':'Збільшити клавіші')
 }
 let timer
+$('uphill').onchange=compute
 $('input').oninput=()=>{clearTimeout(timer);timer=setTimeout(compute,160)}
 function changeView(single){
  solo=single
@@ -401,5 +481,13 @@ if(location.hash==='#2a14'){
  $('a').value='2a13'
  $('b').value='2a14'
  activeMode.compare='heat'
+}
+if(['#2a15','#1g4-2a15','#ua-2a15'].includes(location.hash)){
+ $('a').value=location.hash==='#2a15'?'2a14':location.hash==='#ua-2a15'?'ytsuken':'1g4'
+ $('b').value='2a15'
+ activeMode.compare='fingers'
+ $('directions').open=true
+ $('layerPanel').open=true
+ $('results').open=true
 }
 changeView(false)

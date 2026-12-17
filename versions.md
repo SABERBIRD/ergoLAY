@@ -207,3 +207,11 @@
 ![ergoLAY 2a14 — ANSI та Ortho Split](layouts/ai/2a14/ergoLAY2a14.svg)
 
 [Файли розкладки →](layouts/ai/2a14) · [Порівняти 2а13 та 2а14 →](https://saberbird.github.io/ergoLAY/#2a14)
+
+## 2a15
+
+Порівняно з 2а14 літера Я перемістилася на фізичну X, а Ю — на C. Це зменшує навантаження на лівий середній палець і додає роботи безіменному. [Як врахували напрям руху й перемикання AltGr](testing.md#2a15).
+
+![ergoLAY 2a15 — ANSI та Ortho Split](layouts/ai/2a15/ergoLAY2a15.svg)
+
+[Файли розкладки →](layouts/ai/2a15) · [Порівняти 2а14 та 2а15 →](https://saberbird.github.io/ergoLAY/#2a15)
