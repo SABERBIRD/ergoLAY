@@ -35,7 +35,7 @@ if __name__=='__main__':
     en=Sample('\n'.join(sentences),string.ascii_lowercase)
     layouts=english_layouts()
     uk={name:o.read(o.ROOT/path) for name,path in [
-        ('ЙЦУКЕН','testing/ytsuken.uk.ansi.txt'),
+        ('ЙЦУКЕН','layouts/ytsuken/ytsuken.uk.ansi.txt'),
         ('1ґ4','layouts/1g4/ergoLAY1g4.uk.ansi.txt'),
         ('2а17','layouts/2a17/ergoLAY2a17.uk.ansi.txt'),
         ('2а18','layouts/2a18/ergoLAY2a18.uk.ansi.txt')]}

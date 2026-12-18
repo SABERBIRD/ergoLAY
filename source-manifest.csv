@@ -18,11 +18,9 @@ layouts/8/ergoLAY8.svg,ergoLAY8.ua.ansi.png,38060,054753f373893aab32fa86c7caa6cf
 layouts/1g0/ergoLAY1g0.uk.ansi.txt,ergoLAY1g0.ua.ansi.txt,12353,eae7638c5655f154dd52ec80fe223d65f7602194eaf6eaa7c2540347d8022d4e
 layouts/1g0/ergoLAY1g0.svg,ergoLAY1g0.ua.ansi.png,70682,b96976488010957a22ee27b1d33b5aba4348ba0026507c4eb1951e56497e68ec
 layouts/1g0/ergoLAY1g0.klc,_prj_ergoLAY1g0.klc,13588,5a728827cd0eb87615c22126d282621e2601d16020fcb1b8a9ce4d786cce35d6
-layouts/1g0/ergoLAY1g0-windows.zip,setup  ergoLAY1g.zip,260971,50b3b73165ffef2b227354d59e174b6b372706e31ade56944c31b4debd9c5d42
 layouts/1g1/ergoLAY1g1.uk.ansi.txt,ergoLAY1g1.ua.ansi.txt,12354,63fdc9d08f431aeb67577350e1885cf01f12e1b50e732ea2644603ddf9a43e5f
 layouts/1g1/ergoLAY1g1.svg,ergoLAY1g1.ua.ansi.png,30901,07e2b28a7980e6bf12cf53534300c9b06c2a40a55be865c40a3e2a7155065986
 layouts/1g1/ergoLAY1g1.klc,_prj_ergoLAY1g1.klc,13590,ad5aeb01a31f3536f9d8452924bc9c44fe8b7b2712e46a24140f9e757b18e2d6
-layouts/1g1/ergoLAY1g1-windows.zip,setup ergoLAY1g1.zip,261023,4da36f070a058dd87173c82cf729a5affa316594c32616eb1257794c333741f6
 layouts/1g2/ergoLAY1g2.uk.ansi.txt,ergoLAY1g2.ua.ans.txt,12356,5fa0e6bcd3ba209e20ed37d3705ac379d9df389b8b99757f15def63554959957
 layouts/1g2/ergoLAY1g2.svg,ergoLAY1g2.ua.ansi.png,37877,c12270442b5bc6992939d628b780a2980e157c29e977a8cc95f21d8fe2cdd1a3
 layouts/1g3/ergoLAY1g3.uk.ansi.txt,ergoLAY1g3.ua.ans.txt,12358,08e082d8d6f6b3a7f12595fb1a34190219e7dcffcedc75a34ab5986bbb100dc2
@@ -30,7 +28,6 @@ layouts/1g3/ergoLAY1g3.svg,ergoLAY1g3.ua.ansi.png,38638,ab62a56d800720b383da7904
 layouts/1g4/ergoLAY1g4.uk.ansi.txt,Окреме виправлене вкладення автора: ergoLAY1g4.ua.ansi.txt,12368,1523e5126bf39011da6ae1231afc68df0cf96252e32ccaf6f8f01e5aa1555b13
 layouts/1g4/ergoLAY1g4.svg,ergoLAY1g4.ua.ansi.zip → ergoLAY1g4.ua.ansi.png,39528,31224db11cdfd3e1dd122914d08a02f6c406dd2ccb348a2b56a070ac25e16fda
 layouts/1g4/ergoLAY1g4.klc,_prj_ergoLAY1g4.klc,14284,3b1d4ba6639a7b5cdee7bb8bd98e936d91b0170cf7158fb9d786c6a9f637a897
-layouts/1g4/ergoLAY1g4-windows.zip,setup leus1g4.zip,261169,746af58d73c360ac34177eadc4682bbd8516d8d11a03d7133e373a490143624a
 layouts/2a0/ergoLAY2a0.uk.ansi.txt,ergoLAY-this-chat/01-layouts/0.1/ergoLAY-baseline-0.1-import.txt,12862,5f8422f9526ff9cfb776b0ed6f8ee11834ae5944bf36a11dc49f377b280f0a73
 layouts/2a0/ergoLAY2a0.svg,LTergolay.uk.ansi.baseline-0.1.png,36676,b74d2fc21810b8fbeb9a4564658f98eedae3a5140635b5b336d4a1be78cc471e
 layouts/2a1/ergoLAY2a1.uk.ansi.txt,ergoLAY-this-chat/01-layouts/0.1/ergoLAY-minimal-0.1-import.txt,12874,b7a258b439d753450a2f3facf96d6f97e728c71a7839f9bb10955361f52c9cbf
@@ -45,7 +42,7 @@ layouts/2a6/ergoLAY2a6.uk.ansi.txt,ergoLAY-this-chat/01-layouts/0.3/ergoLAY-0.3-
 layouts/2a6/ergoLAY2a6.svg,LTprototype-0.3-altgr.png,37286,9dc9b125df77b5c1181e26a78a0f079031ab29fd4a0c9bd6aae97735d1a5729f
 layouts/2a7/ergoLAY2a7.uk.ansi.txt,ergoLAY-this-chat/01-layouts/0.3/ergoLAY-0.3-full.txt,12882,2900b1eac609f2c867d6c9ceedb23af0336977a2031fe91294c7aa2bc6bfe933
 layouts/2a7/ergoLAY2a7.svg,LTprototype-0.3-full.png,37404,cf8d2137ef37acf0b065a619b36c428fbb214b2105594ce85cd958a036089627
-testing/ytsuken.uk.ansi.txt,йцукен.укр.ansi.txt,12565,b2ec19b05a17d69bd0005047a4a78125173d0552e57f313f34c5cbbc9187c286
-testing/ytsuken.svg,йцукен.укр.ansi.png,34927,cf9878fe98c969b57f1f425a36d940926dc727b71b6497c2d7949c5c7f2f532b
+layouts/ytsuken/ytsuken.uk.ansi.txt,йцукен.укр.ansi.txt,12565,b2ec19b05a17d69bd0005047a4a78125173d0552e57f313f34c5cbbc9187c286
+layouts/ytsuken/ytsuken.svg,йцукен.укр.ansi.png,34927,cf9878fe98c969b57f1f425a36d940926dc727b71b6497c2d7949c5c7f2f532b
 testing/test.text.txt,test.text.txt,81172,907d0b748b00a93120930d0e38e0c7769ed4fe3dac2f060a72dd6e23708149b6
 testing/test.text.modern.txt,test.text.modern.txt,19769,eed9cf2cf52a47b79f4d7f23c4348ffb79e4694d8b00780c127fb84dbd8b460d

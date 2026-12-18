@@ -43,7 +43,7 @@ def load(source, alphabet, required):
     else:
         path = Path(source)
         if source == 'ytsuken':
-            path = o.ROOT/'testing/ytsuken.uk.ansi.txt'
+            path = o.ROOT/'layouts/ytsuken/ytsuken.uk.ansi.txt'
         elif source.isalnum() and not path.is_file():
             path = o.ROOT/'layouts'/source/f'ergoLAY{source}.uk.ansi.txt'
         data = expand(json.loads(path.read_text(encoding='utf-8-sig')))

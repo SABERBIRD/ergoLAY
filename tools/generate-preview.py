@@ -123,11 +123,12 @@ def sources():
     paths = (ROOT/'layouts').glob('*/*.uk.ansi.txt')
     layouts = {p.parent.name: p for p in paths}
     def order(name):
+        if name == "ytsuken":
+            return "y", 0
         prefix = name[:2] if not name.isdecimal() else ''
         return prefix, int(name[len(prefix):])
     for name in sorted(layouts, key=order):
         yield name, layouts[name]
-    yield 'ytsuken', ROOT/'testing/ytsuken.uk.ansi.txt'
 
 
 if __name__ == '__main__':

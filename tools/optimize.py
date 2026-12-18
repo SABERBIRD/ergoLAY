@@ -410,7 +410,7 @@ if __name__ == '__main__':
     subprocess.run([sys.executable, ROOT/'tools/generate-preview.py', version], check=True)
     print(''.join(chr(max(32, keys(result)[i]['primary'])) for i in IDS))
     for words in [train, corpus('ud-ukrainian-iu/corpus.txt')]:
-        for path in [ROOT/'testing/ytsuken.uk.ansi.txt', SRC.with_suffix('.uk.ansi.txt'),
+        for path in [ROOT/'layouts/ytsuken/ytsuken.uk.ansi.txt', SRC.with_suffix('.uk.ansi.txt'),
                      output_path.with_suffix('.uk.ansi.txt')]:
             pos, score = model(words, read(path))
             print(path.name, '%d %.4f %.2f %.2f %.2f %.2f %.2f' % score(np.arange(len(pos)), True))

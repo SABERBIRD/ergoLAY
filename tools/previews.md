@@ -1,6 +1,6 @@
 # Прев’ю ergoLAY
 
-Генератор читає `layouts/<версія>/ergoLAY<версія>.uk.ansi.txt` та [ЙЦУКЕН](../testing/ytsuken.uk.ansi.txt). З кореня репозиторію запустіть Python 3.10+.
+Генератор читає `layouts/<версія>/ergoLAY<версія>.uk.ansi.txt` та [ЙЦУКЕН](../layouts/ytsuken/ytsuken.uk.ansi.txt). З кореня репозиторію запустіть Python 3.10+.
 
 ```sh
 python tools/generate-preview.py 2a18
@@ -11,4 +11,4 @@ python tools/generate-preview.py --check
 
 Білий підпис показує основну літеру, бірюзовий — AltGr, сірий угорі — Shift. Зелена клавіша має різні літери на двох шарах. Риски позначають стартові позиції вказівних пальців. Ortho Split ілюструє один зі способів перенесення ANSI.
 
-Команда `python tools/check.py` також перевіряє локальні посилання, метадані розкладок і архіви Windows.
+Команда `python tools/check.py` також перевіряє локальні посилання й метадані розкладок.
