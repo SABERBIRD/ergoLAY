@@ -1,9 +1,9 @@
 """Run a training-only search around the 2a17 starting point."""
 import argparse
 import json
+import numpy as np
 from pathlib import Path
 from itertools import combinations
-import numpy as np
 import model17 as m
 import optimize as o
 
@@ -13,21 +13,8 @@ HOME = {i for i, key in enumerate(o.MOVABLE) if o.geometry(key)[0] == 1}
 OUTER = sorted(set(range(26)) - HOME)
 
 
-def transitions(words):
-    ids = {c: i for i, group in enumerate(START) for c in group}
-    pairs = np.zeros((26, 26))
-    for word in words:
-        seq = [ids[c] for c in word.lower()]
-        for a, b in zip(seq, seq[1:]):
-            if a != b:
-                pairs[a, b] += 1
-    return pairs / sum(len(w) - 1 for w in words)
-
-
 def finalists():
     words = m.train()
-    training = transitions(words)
-    fingers = np.array([o.geometry(i)[2] for i in o.MOVABLE])
     moves = [(0, 0), *combinations(OUTER, 2)]
     seen = set()
     for a, b in moves:
@@ -39,13 +26,8 @@ def finalists():
             if g in seen or any(len(s) > 1 and p not in o.LEFT for s, p in zip(g, o.MOVABLE)):
                 continue
             seen.add(g)
-            f = fingers[np.argsort(q)]
-            same = f[:, None] == f
-            if (training * same).sum() > .025:
-                continue
             stats = m.evaluate('2a17', m.layout(g), words)
-            if stats['p3'] >= 780 and stats['h3'] >= 275 and stats['p4'] >= 50:
-                yield stats['score'], g
+            yield stats['score'], g
 
 
 if __name__ == '__main__':

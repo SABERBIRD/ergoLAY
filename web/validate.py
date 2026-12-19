@@ -43,7 +43,11 @@ for key,file in [('base','test.text.txt'),('modern','test.text.modern.txt'),('ud
                     directions[int((i>j)==(i<=4)),1+int(np.sign(delta))]+=times
         expected=[*score(np.arange(len(pos)),True),starts,used,multiple,full,broken,middle,*directions.flat]
         expected.extend(rolls.score(words,layout,expected[1]))
-        add,_=model17.extra(layout,words)
+        add,stats=model17.extra(layout,words)
         expected[-7]+=add(np.arange(len(pos)))
+        physical = (expected[0] + sum(c.isupper() for w in words for c in w)
+                    + stats['spaces'] + stats['punctuation'] + stats['symbolShift'] + starts + stats['symbolAlt'])
+        expected[-7] += physical / expected[0]
+        expected.append(physical)
         np.testing.assert_allclose(scores[key][name],expected,atol=1e-8,err_msg=key+' '+name)
     print(key,len(scores[key]),'layouts OK')

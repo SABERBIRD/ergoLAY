@@ -43,7 +43,7 @@ def symbol_cost(layout, words, ids, lookup, stats):
         cost = .45 + 2*(abs(r-s) >= 2)
         if f == g:
             return cost + (9 + 2*math.hypot(x-y, r-s) if i != j else 0)
-        return cost + .60 * (min(f, 11-f) > min(g, 11-g)) + .60 * max(0, r-s)
+        return cost + .60 * (min(f, 11-f) > min(g, 11-g))
 
     for (a,b), count in edges.items():
         if a in lookup:
@@ -110,18 +110,30 @@ def extra(l,words):
         return (fixed+matrix[rows,q].sum()+thumb+v@b[q[a1],q[a2]]+u@t[q[a3],q[a4],q[a5]])/total
     return calc,stats
 
+def physical_presses(words, n, stats):
+    return (n + sum(c.isupper() for word in words for c in word)
+            + stats['spaces'] + stats['punctuation'] + stats['symbolShift']
+            + stats['starts'] + stats['symbolAlt'])
+
+
 def train():
     return sample('test.text.txt','test.text.modern.txt')
 
 def search(seed,g,words):
     score=prev.engine(g,words)
-    add,_=extra(layout(g),words)
+    add,stats=extra(layout(g),words)
+    # Moves preserve the hand and layer of each group, so this term is constant.
+    n = sum(map(len, words))
+    press_cost = physical_presses(words, n, stats) / n
+    home = np.array([o.geometry(i)[0] == 1 for i in o.MOVABLE])
+    counts = Counter(c for w in words for c in w.lower())
+    mass = np.array([sum(counts[c] for c in group) for group in g]) / n
     rng=random.Random(17000+seed)
     best=np.arange(26)
     for temp,steps in [(.014,1250),(.005,800)]:
         def cost(q):
             raw,d,reward,_,_,p3,*_=score(q)
-            return raw+d-reward+add(q)+4*max(0,raw-1.40)**2+.00035*max(0,600-p3)
+            return raw+d-reward+add(q)+press_cost+.7*max(0, .59-mass@home[q])
         q=best.copy();minimum=current=cost(q)
         for h in range(steps):
             x,y=rng.choice(prev.moves);q[x],q[y]=q[y],q[x]
@@ -139,7 +151,9 @@ def evaluate(name,l,w):
     n,raw,home,left,sf,jump,alt=s(np.arange(len(pos)),True)
     old,p2,h2,p3,h3,p4,h4=rolls.score(w,l,raw)
     add,stats=extra(l,w)
-    new=old+add(np.arange(len(pos)))
+    presses = physical_presses(w, n, stats)
+    stats['presses'] = presses
+    new = old + add(np.arange(len(pos))) + presses / n
     return dict(name=name,letters=n,words=len(w),score=new,old=old,raw=raw,home=home,left=left,alt=alt,p2=p2,h2=h2,p3=p3,h3=h3,p4=p4,h4=h4,**stats)
 
 if __name__=='__main__':

@@ -12,13 +12,13 @@ def path(steps, continuous):
     ranks=[min(f,11-f) for _,f,_ in steps]
     moves=[b-a for a,b in zip(ranks,ranks[1:])]
     dist=sum(map(abs,delta))
-    up=sum(-d for d in delta if d<0)
     zig=min(delta)<0<max(delta)
     leaps=sum(abs(d)==2 for d in delta)
     repeats=sum(a[1]==b[1] and a[2]!=b[2] for a,b in zip(steps,steps[1:]))
     inward=continuous and min(moves)>0
     penalty=.18*zig+.35*leaps+1.5*max(0,repeats-1)**2+.2*(max(moves)<0)*dist
-    bonus={2:.35,3:12.,4:18.}[n]*.80**dist*.76**up*.60**zig*.40**leaps if inward else 0.
+    bonus={2:.35,3:12.,4:0.}[n]*.80**dist*.60**zig*.40**leaps if inward else 0.
+    if n==2 and inward:bonus+=.45/1.295-.30
     return penalty,bonus,inward,inward and not dist
 
 

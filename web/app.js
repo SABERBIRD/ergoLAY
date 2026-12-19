@@ -119,11 +119,12 @@ function pathCost(seq,changes,totals,num){
  const zig=up>0&&up<dist
  let cost=.18*zig+.35*leaps+1.5*Math.max(0,repeats-1)**2+.2*outside*dist-(n===2?.30:0)
  if(inside&&!changes){
+  if(n===2)cost-=.45/1.295-.30
   const t=totals[n]
   t.all+=num
   if(!dist)t.flat+=num
   if(!up)t.down+=num
-  cost-=[0,0,.35,12,18][n]*.8**dist*.76**up*.6**Number(zig)*.4**leaps
+  cost-=[0,0,.35,12,0][n]*.8**dist*.6**Number(zig)*.4**leaps
  }
  seq[n-1].adjust+=num*cost
 }
@@ -262,26 +263,19 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words,originals,no
  }
  const deficit=(a,b,t)=>Math.max(0,t*(a+b)-a)**2/Math.max(1,a+b)
  const presses=n+shift[1]+shift[10],work={}
- const penalty=20*(left/n-.5)**2+
+ const penalty=2000*Math.max(0,Math.abs(left/n-.5)-.025)**2+
   (1.2*startOut+30*deficit(inward,outward,.55)+240*deficit(startIn,startOut,.62))/n
- const costs=[0,0,0]
+ let profile=0
+ const targets=[.1675,.14916666666667,.1075,.07583333333333]
  for(const hand of [[4,3,2,1],[7,8,9,10]]){
-  const [a,b,c,d]=hand.map(f=>(load[f]||0)/n),little=d+shift[hand[3]]/n
-  const single=(x,t)=>70*(x*n/presses-t)**2
-  const pair=(x,y,t)=>2*single((x+y)/2,t)+35*Math.max(0,Math.abs(x-y)*n/presses-.02)**2
-  const gap=(x,y)=>300*Math.max(0,.015+y-x)**2
-  const end=x=>100*Math.max(0,.02+d-x)**2+250*Math.max(0,.01+little-x)**2
-  costs[0]+=single(a,.17)+single(b,.155)+single(c,.105)+single(little,.07)+gap(a,b)+gap(b,c)+end(c)
-  costs[1]+=single(a,.17)+pair(b,c,.13)+single(little,.07)+gap(a,Math.max(b,c))+end(Math.min(b,c))
-  costs[2]+=pair(a,b,.1625)+pair(c,little,.0875)+gap(Math.min(a,b),Math.max(c,little))
+  const shares=hand.map(f=>((load[f]||0)+(shift[f]||0))/presses)
+  profile+=70*sum(shares.map((x,i)=>(x-targets[i])**2))
+  for(let i=1;i<4;i++)profile+=(i===3?180:100)*Math.max(0,shares[i]+.01-shares[i-1])**2
  }
- const scales=[1.30092,1.30150,1.28191]
- const common=sum(letters.map(c=>chars[c].effort))/n+penalty
- const profiles=costs.map((v,i)=>(common+v)/scales[i])
- const worst=profiles.indexOf(Math.max(...profiles))
- const weights=scales.map((v,i)=>(.7/3+.3*(i===worst))/v)
- const shared=sum(weights.map((w,i)=>w*(penalty+costs[i])))
- for(const c of Object.values(chars))c.effort=(c.effort*sum(weights)+c.heat*shared)*1000/n
+ for(const c of letters){
+  const p=chars[c]
+  p.effort=(p.effort+p.heat*(penalty+profile))*1000/(n*1.295)
+ }
  let used=0,multiple=0
  if(Array.isArray(words)){
   for(const word of words){
@@ -301,9 +295,14 @@ function analyze(layout,[freq,pairs,skips,upper,triples,quads,words,originals,no
  const fingerPresses=n+extra.punctuation+shift[1]+shift[10]
  for(const f of [1,2,3,4,7,8,9,10])work[f]=((load[f]||0)+(shift[f]||0))/fingerPresses
  const previous=total('effort')/1000
- for(const c of letters)chars[c].effort+=1000*chars[c].adjust/n
+ const physical=fingerPresses+extra.spaces+total('alt')+extra.symbolAlt
+ for(const c of letters){
+  const p=chars[c]
+  p.effort+=1000*(p.adjust+p.heat+(upper[c]||0)+p.alt)/n
+ }
+ const otherPresses=extra.spaces+extra.punctuation+extra.symbolShift+extra.symbolAlt
  for(const c of free)delete chars[c.toUpperCase()]
- return {...extra,layout,chars,previous,paths,directions,profiles,used,multiple,words:n-trans,broken,middle,full,flips,repeats,altLetters:total('altLetters'),load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000+extra.cost/n,same:total('same'),jump:total('jump'),alt:total('alt')+extra.symbolAlt,home,left}
+ return {...extra,layout,chars,previous,paths,directions,physical,used,multiple,words:n-trans,broken,middle,full,flips,repeats,altLetters:total('altLetters'),load,work,shift,n,trans,inward,outward,startIn,startOut,runs,effort:total('effort')/1000+(extra.cost+otherPresses)/n,same:total('same'),jump:total('jump'),alt:total('alt')+extra.symbolAlt,home,left}
 }
 function compute(){
  stats=$('corpus').value==='custom'?count($('input').value):corpora[$('corpus').value]
@@ -352,13 +351,10 @@ function compute(){
    $('rollTable').insertRow().innerHTML='<td>'+heading+'</td>'+columns.map(([,d])=>'<td>'+fmt(d.paths[k][field])+'</td>').join('')
   }
  }
- $('table').insertRow().innerHTML='<td>Зусилля за моделлю 2а15</td>'+columns.map(([,d])=>'<td>'+fmt(d.previous,3)+'</td>').join('')
+ $('table').insertRow().innerHTML='<td>Базові зусилля</td>'+columns.map(([,d])=>'<td>'+fmt(d.previous,3)+'</td>').join('')
  $('table').insertRow().innerHTML='<td>Внесок знаків і пробілів</td>'+columns.map(([,d])=>'<td>'+fmt(d.cost/d.n,3)+'</td>').join('')
- for(const [key,label] of [['spaces','Space'],['punctuation','Розділові знаки'],['symbolShift','Shift для знаків'],['flips','Зміни шару між літерами'],['repeats','Зміна шару на тій самій клавіші'],['full','Трійки всередину без зміни шару'],['broken','Трійки всередину зі зміною шару'],['middle','З них із двома змінами шару']]){
+ for(const [key,label] of [['physical','Фізичні натискання'],['spaces','Space'],['punctuation','Розділові знаки'],['symbolShift','Shift для знаків'],['flips','Зміни шару між літерами'],['repeats','Зміна шару на тій самій клавіші'],['full','Трійки всередину без зміни шару'],['broken','Трійки всередину зі зміною шару'],['middle','З них із двома змінами шару']]){
   $('table').insertRow().innerHTML='<td>'+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d[key])+'</td>').join('')
- }
- for(const [i,label] of ['1 > 2 > 3 > 4','1 > 2 ≈ 3 > 4','1 ≈ 2 > 3 ≈ 4'].entries()){
-  $('table').insertRow().innerHTML='<td>Базова модель · '+label+'</td>'+columns.map(([,d])=>'<td>'+fmt(d.profiles[i],3)+'</td>').join('')
  }
  for(const size of [3,4]){
   const label=size===3?'Трійки':'Четвірки'

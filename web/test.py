@@ -15,7 +15,7 @@ with sync_playwright() as p:
     tab.set_content((root/'index.html').read_text())
     scores=tab.evaluate("""()=>Object.fromEntries(Object.entries(corpora).map(([key,stats])=>[key,Object.fromEntries(Object.entries(layouts).map(([name,data])=>{
         const x=analyze(data,stats)
-        return [name,[x.n,x.previous,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.altLetters/x.n,x.alt,x.used,x.multiple,x.full,x.broken,x.middle,...x.directions.flat(),x.effort,...Object.values(x.paths).flatMap(r=>[r.all,r.flat])]]
+        return [name,[x.n,x.previous,100*x.home/x.n,100*x.left/x.n,100*x.same/x.trans,100*x.jump/x.trans,100*x.altLetters/x.n,x.alt,x.used,x.multiple,x.full,x.broken,x.middle,...x.directions.flat(),x.effort,...Object.values(x.paths).flatMap(r=>[r.all,r.flat]),x.physical]]
     }))]))""")
     order=['ytsuken']+[str(i) for i in range(1,9)]+['1g'+str(i) for i in range(5)]+['2a'+str(i) for i in range(19)]
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a11'
@@ -156,8 +156,9 @@ with sync_playwright() as p:
         assert steps(up[::-1])==[[0,0,0],[0,0,2]]
     tab.select_option('#corpus','ud')
     old=tab.evaluate('last.effort')
-    tab.select_option('#uphill','0')
-    assert tab.evaluate('last.effort') < old
+    assert tab.input_value('#uphill')=='0'
+    tab.select_option('#uphill','0.6')
+    assert tab.evaluate('last.effort') > old
     for route,base in [('1g4-2a15','1g4'),('ua-2a15','ytsuken')]:
         tab=browser.new_page(viewport={'width':390,'height':940})
         tab.on('pageerror',lambda e:errors.append(str(e)))
@@ -185,7 +186,7 @@ with sync_playwright() as p:
     tab.evaluate("location.hash='ua-2a17'")
     tab.set_content((root/'index.html').read_text())
     assert tab.input_value('#a')=='ytsuken' and tab.input_value('#b')=='2a17'
-    assert abs(tab.evaluate('last.effort')-1.4968453457)<1e-8
+    assert tab.evaluate('last.effort') == scores['ud']['2a17'][19]
     sample = """Ній Яф, п’ять! "Тут?" п'ять. «Це»"""
     result=tab.evaluate("t=>analyze(layouts['2a17'],count(t))",sample)
     assert result['spaces']==5 and result['punctuation']==10 and result['symbolShift']==7
@@ -200,7 +201,7 @@ with sync_playwright() as p:
     tab.set_content((root/'index.html').read_text())
     assert tab.input_value('#a')=='2a17' and tab.input_value('#b')=='2a18'
     assert tab.evaluate('[last.chars["б"].layer,last.chars["ь"].layer,last.full,last.alt]')==[0,0,13806,22413]
-    assert abs(tab.evaluate('last.effort')-1.3753197623)<1e-8
+    assert abs(tab.evaluate('last.effort')-2.5793909424)<1e-8
     assert not errors,errors
     browser.close()
     print('Browser checks passed',flush=True)

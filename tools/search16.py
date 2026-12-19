@@ -19,18 +19,17 @@ def tables():
         dr=np.diff(ranks[ids],axis=0)
         samehand=((f[ids]<=4)==(f[ids[0]]<=4)).all(axis=0)
         dist=abs(steps).sum(axis=0)
-        up=np.maximum(-steps,0).sum(axis=0)
         zig=(steps.max(axis=0)>0)&(steps.min(axis=0)<0)
         leaps=(abs(steps)==2).sum(axis=0)
         roll=samehand&(dr>0).all(axis=0)
         outwards=samehand&(dr<0).all(axis=0)
-        smooth=(.80**dist)*(.76**up)*(.60**zig)*(.40**leaps)
+        smooth=(.80**dist)*(.60**zig)*(.40**leaps)
         repeats=((dr==0)&(np.diff(ids,axis=0)!=0)).sum(axis=0)
-        # The original model already charges each repeated finger and upward step.
+        # Repeated fingers already have a base cost.
         extra=samehand*(.18*zig+.35*leaps+1.5*np.maximum(0,repeats-1)**2+.2*outwards*dist)
         good=roll*smooth
-        factor={2:.35,3:12.,4:18.}[size]
-        out[size]=(extra,good*factor,roll.astype(float), (roll&(dist==0)).astype(float))
+        factor={2:.35,3:12.,4:0.}[size]
+        out[size]=(extra,good*factor+(roll*(.45/1.295-.30) if size==2 else 0),roll.astype(float), (roll&(dist==0)).astype(float))
     return out
 T=tables()
 def engine(g,words):
@@ -75,7 +74,7 @@ def search(i,g,steps,train):
     score=engine(g,train);rng=random.Random(21600+i)
     def obj(q):
         raw,delta,bonus,p2,h2,p3,h3,p4,h4=score(q)
-        return raw+delta-weight*bonus+4*max(0,raw-1.36)**2+max(0,p3-855)*.00027
+        return raw+delta-weight*bonus+4*max(0,raw-1.36)**2
     best=np.arange(26)
     for num,(weight,temp) in enumerate([(.85,.026),(1.1,.007),(.65,.004),(1.35,.014)]*(1 if steps<2000 else 2)):
         q=best.copy();minimum=current=obj(q)

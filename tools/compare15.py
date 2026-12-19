@@ -27,7 +27,7 @@ def make(groups):
     return layout
 
 
-def search(count, repeats, uphill=.60):
+def search(count, repeats, uphill=0.):
     groups = bundles(count)
     words = o.corpus('test.text.txt') + o.corpus('test.text.modern.txt')
     pos, score = o.model(words,make(groups),positions=o.MOVABLE,uphill=uphill)
@@ -58,6 +58,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pairs', type=int, choices=(7,8,9))
     parser.add_argument('repeats', type=int, nargs='?', default=48)
-    parser.add_argument('--uphill', type=float, default=.60)
+    parser.add_argument('--uphill', type=float, default=0.)
     args = parser.parse_args()
     search(args.pairs, args.repeats, args.uphill)

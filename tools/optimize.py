@@ -148,31 +148,14 @@ def windows(counter):
     return evaluate
 
 
-# Fixed reference costs from the three pre-AltGr training runs.
-# A fixed scale keeps the score independent of the other layout in the UI.
-SCALES = (1.30092, 1.30150, 1.28191)
-
-
-def profiles(f, total):
-    costs = [0., 0., 0.]
-    for a, b, c, d, shift in ((f[3], f[2], f[1], f[0], f[8]),
-                               (f[4], f[5], f[6], f[7], f[9])):
-        little = d + shift
-        def single(x, t):
-            return 70 * (x / total - t)**2
-        def pair(x, y, t):
-            return 140 * ((x+y)/(2*total)-t)**2 + 35 * max(0, abs(x-y)/total-.02)**2
-        def gap(x, y):
-            return 300 * max(0, .015+y-x)**2
-        def end(x):
-            return 100 * max(0, .02+d-x)**2 + 250 * max(0, .01+little-x)**2
-        costs[0] += (single(a,.17)+single(b,.155)+single(c,.105)+single(little,.07)
-                     + gap(a,b)+gap(b,c)+end(c))
-        costs[1] += (single(a,.17)+pair(b,c,.13)+single(little,.07)
-                     + gap(a,max(b,c))+end(min(b,c)))
-        costs[2] += pair(a,b,.1625)+pair(c,little,.0875)+gap(min(a,b),max(c,little))
-    return costs
-
+def profiles(f,total):
+    target=(.1675,.14916666666667,.1075,.07583333333333)
+    cost=0.
+    for hand in ((f[3],f[2],f[1],f[0]+f[8]),(f[4],f[5],f[6],f[7]+f[9])):
+        a,b,c,d=[x/total for x in hand]
+        cost+=70*sum((x/total-t)**2 for x,t in zip(hand,target))
+        cost+=180*max(0,d+.01-c)**2+100*max(0,c+.01-b)**2+100*max(0,b+.01-a)**2
+    return cost
 
 def layer_windows(counter, size):
     # A broken monotone roll incurs a surcharge in addition to physical costs.
@@ -194,7 +177,7 @@ def layer_windows(counter, size):
     return evaluate
 
 
-def model(words, layout, legacy=False, *, previous=False, layered=True, positions=None, uphill=.60):
+def model(words, layout, legacy=False, *, previous=False, layered=True, positions=None, uphill=0.):
     # previous reproduces 2a12, legacy keeps the pre-Shift evaluation.
     directional = not (previous or legacy)
     m = mapping(layout)
@@ -294,7 +277,7 @@ def model(words, layout, legacy=False, *, previous=False, layered=True, position
         ix = order[:, None], order
         balance = mass @ left
         fingers = loads @ mass
-        penalty = 20 * (balance - .5)**2
+        penalty = 2000 * max(0,abs(balance-.5)-.025)**2
         if layered:
             rs = upper @ left[order]
             penalties = profiles(fingers.tolist()+[shifts-rs,rs],1+shifts)
@@ -330,8 +313,7 @@ def model(words, layout, legacy=False, *, previous=False, layered=True, position
                       + 240 * deficit(back_in, back_out, .62)) / total
         if layered:
             value += (uphill * (eligible * ascent[ix]).sum() + 2*starts + 4*repeats + broken_tri(assigned) + broken_quad(assigned))/total
-            ratios = [(value+p)/scale for p,scale in zip(penalties,SCALES)]
-            value = .7*sum(ratios)/3 + .3*max(ratios)
+            value=(value+penalties)/1.295
         if report:
             return (int(total), value, 100 * mass @ (row == 1), 100 * balance,
                     100 * (pairs * same[ix]).sum() / max(1, pairs.sum()),
